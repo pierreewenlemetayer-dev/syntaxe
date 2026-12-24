@@ -42,10 +42,10 @@ function start(){
   }
 }
 const instructions={
-  verb:"Cliquez sur le ou les verbes conjugués",
-  link:"Cliquez sur le ou les mots de liaison",
-  bound1:"Cliquez sur le premier et le dernier mot d’une proposition",
-  bound2:"Cliquez sur le premier et le dernier mot de la seconde proposition",
+  verb:"Cliquez sur le ou les verbes conjugués.",
+  link:"Cliquez sur le ou les mots de liaison.",
+  bound1:"Pour commencer, cliquez sur le premier et le dernier mot d’une seule proposition.",
+  bound2:"Cliquez sur le premier et le dernier mot de la seconde proposition.",
   nature1:"Quelle est la nature de la proposition surlignée ?",
   nature2:"Quelle est la nature de la proposition surlignée ?",
   function:"Quelle est la fonction de cette proposition ?"
@@ -262,7 +262,7 @@ function renderFeedback(){
     }else if(ph==="link"){
       message=scoreLinks(p,s.selection,s.none)?"Bonne réponse !":p.introducteur?"Le mot de liaison est surligné en vert.":"Il n’y a aucun mot de liaison dans cette phrase.";
     }else if(ph==="bound2"){
-      message=s.bounds.score===2?"Les deux propositions sont correctement délimitées !":s.bounds.score===1?"Une proposition est correctement délimitée.":"Observe la délimitation des deux propositions.";
+      message=s.bounds.score===2?"Les deux propositions sont correctement délimitées !":s.bounds.score===1?"Une proposition est correctement délimitée.":"Incorrect. Observe la délimitation des deux propositions.";
     }else if(ph==="function"){
       const func=p.propositions.find(x=>x.fonction).fonction;
       message=s.choice===func?"Bonne réponse !":"La bonne réponse est : "+functions[func]+".";

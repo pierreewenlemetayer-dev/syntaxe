@@ -1,4 +1,4 @@
-import {NATURES,FUNCTIONS,SKILLS,draw,linkWords,verbUnit,anchor,expanded,scoreVerbs,scoreLinks,resolveBounds,scoreNature,scoreFunction,maxScores,grade,gradeComment} from "./engine.js";
+import {NATURES,FUNCTIONS,SKILLS,draw,linkWords,verbUnit,anchor,expanded,isSecondBoundaryLocked,scoreVerbs,scoreLinks,resolveBounds,scoreNature,scoreFunction,maxScores,grade,gradeComment} from "./engine.js?v=20261224-bound-lock";
 const $=id=>document.getElementById(id);
 const ui=Object.fromEntries(["start-screen","exercise-screen","result-screen","start","load-status","home","phrase-progress","progress-fill","help","instruction","work-area","choices-left","choices-right","sentence","answer-extra","boundary-correction","correct-sentence","nature-correction","feedback","action","grade","grade-track","grade-fill","comment","skill-results","restart","help-dialog","leave-dialog"].map(id=>[id,$(id)]));
 let corpus=[],labels={},functions={},session=null;
@@ -57,6 +57,7 @@ function setPhase(phase){
 function toggleToken(index,keyboard=false){
   if(session.corrected||!["verb","link","bound1","bound2"].includes(session.phase))return;
   const i=anchor(current(),index,session.phase);
+  if(session.phase==="bound2"&&isSecondBoundaryLocked(current(),session.firstBounds,index))return;
   if(session.selection.has(i))session.selection.delete(i);
   else session.selection.add(i);
   if(session.phase==="link")session.none=false;
@@ -144,7 +145,7 @@ function renderSentence(target,{interactive=false,verbMode="all",linkMode="all",
   for(const v of activeVerbs)for(let i=v.mots[0]+1;i<v.mots.at(-1);i++)if(!solid.has(i))dotted.add(i);
   if(verbMode==="selected")for(const i of s.selection)if(!solid.has(i))solid.add(i);
   const framed=l.length>0&&(linkMode==="all"||(linkMode==="selected"&&s.selection.has(l[0])));
-  const selectedColor=i=>turquoise.has(i)&&pink.has(i)?"dual":turquoise.has(i)?"turquoise":pink.has(i)?"pink":"";
+  const selectedColor=i=>turquoise.has(i)?"turquoise":pink.has(i)?"pink":"";
   const colorAt=i=>clauseColors?.get(i)??selectedColor(i);
   const frag=document.createDocumentFragment();
   let group=null,chunk=null,previous=null;
@@ -181,7 +182,12 @@ function renderSentence(target,{interactive=false,verbMode="all",linkMode="all",
       else if(dotted.has(i))el.classList.add("verbe-dotted");
       if(good.has(i))el.classList.add("good");
       if(bad.has(i))el.classList.add("bad");
-      if(interactive){
+      const locked=interactive&&s.phase==="bound2"&&isSecondBoundaryLocked(p,s.firstBounds,i);
+      if(locked){
+        el.title="Déjà sélectionné au premier passage";
+        el.setAttribute("aria-disabled","true");
+      }
+      if(interactive&&!locked){
         el.setAttribute("role","button");el.tabIndex=0;
         el.setAttribute("aria-pressed",String(s.selection.has(anchor(p,i,s.phase))));
         el.addEventListener("click",()=>toggleToken(i,false));

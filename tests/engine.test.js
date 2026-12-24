@@ -82,7 +82,7 @@ test("bornes, groupes solidaires, tolérance et enchâssement",()=>{
 test("barème normalisé, aucune perte inter-passes",()=>{
   const m=maxScores(draw(all,10,0));assert.deepEqual(m,{verbs:10,links:10,bounds:20,natures:20,functions:8});
   assert.equal(grade(m,m),20);
-  assert.equal(grade({...m,verbs:9.5},m),19.9);
+  assert.equal(grade({...m,verbs:9.5},m),20);
   assert.equal(grade({verbs:0,links:0,bounds:0,natures:0,functions:0},m),0);
   assert.match(gradeComment(20),/sans faute/);
 });
@@ -141,4 +141,12 @@ test("les choix de la première proposition sont verrouillés au second passage"
       for(const i of words.filter(i=>!l.includes(i)))assert.ok(!isSecondBoundaryLocked(p,first,i),p.id);
     }
   }
+});
+
+test("arrondi au demi-point et distinction entre 20 arrondi et sans-faute",()=>{
+  for(const [total,expected] of [[0,0],[24,0],[25,.5],[1424,14],[1425,14.5],[1474,14.5],[1475,15],[1974,19.5],[1975,20],[2000,20]]){
+    assert.equal(grade({points:total},{points:2000}),expected);
+  }
+  assert.doesNotMatch(gradeComment(20,false),/sans faute/);
+  assert.match(gradeComment(20,true),/sans faute/);
 });

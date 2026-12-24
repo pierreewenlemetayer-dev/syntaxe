@@ -1,0 +1,88 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {draw,anchor,expanded,linkWords,scoreVerbs,scoreLinks,boundaryPairs,matchBounds,resolveBounds,scoreNature,scoreFunction,maxScores,grade,gradeComment} from "../engine.js";
+const all=Array.from({length:5},(_,i)=>JSON.parse(readFileSync(new URL("../data/corpus-"+(i+1)+".json",import.meta.url)))).flat();
+const find=n=>all.find(p=>p.id===String(n).padStart(3,"0"));
+const text=(p,ids)=>ids.map(i=>p.tokens[i].texte).join(" ");
+const counts=(arr,key)=>arr.reduce((o,x)=>(o[x[key]]=(o[x[key]]||0)+1,o),{});
+test("500 entrées et chaque réponse de référence donne le maximum",()=>{
+  assert.equal(all.length,500);
+  assert.equal(new Set(all.map(p=>p.id)).size,500);
+  for(const p of all){
+    assert.equal(scoreVerbs(p,new Set(p.verbes_conjugues.map(v=>v.mots.at(-1)))),1,p.id);
+    const l=linkWords(p);
+    assert.equal(scoreLinks(p,new Set(l.slice(-1)),!l.length),1,p.id);
+    const pairs=p.propositions.map(x=>boundaryPairs(p,x)[0]);
+    assert.equal(resolveBounds(p,...pairs).score,2,p.id);
+    assert.equal(resolveBounds(p,...pairs.reverse()).score,2,p.id);
+    assert.equal(resolveBounds(p,pairs[0],pairs[0]).score,1,p.id);
+    for(const prop of p.propositions){
+      assert.equal(scoreNature(prop,prop.nature),1);
+      if(prop.fonction)assert.equal(scoreFunction(prop,prop.fonction),1);
+    }
+    const p0=p.propositions[0],p1=p.propositions[1];
+    const mixed=new Set([p0.mots[0],p1.mots.at(-1)]);
+    assert.equal(matchBounds(p,mixed,p0)||matchBounds(p,mixed,p1),false,p.id);
+  }
+});
+test("tirages : 1200 exercices, taille, niveaux et constructions exacts",()=>{
+  for(const n of [5,10,20])for(const l of [0,1,2,3])for(let i=0;i<100;i++){
+    const d=draw(all,n,l);assert.equal(d.length,n);
+    assert.equal(new Set(d.map(x=>x.id)).size,n);
+    const types=counts(d,"construction"),levels=counts(d,"niveau");
+    for(const k of ["relative","completive","circonstancielle","interrogative"])assert.equal(types[k],n/5);
+    assert.equal((types.juxtaposition||0)+(types.coordination||0),n/5);
+    if(n>5)for(const k of ["juxtaposition","coordination"])assert.equal(types[k],n/10);
+    if(l)assert.deepEqual(levels,{[l]:n});
+    else assert.ok(Math.max(...Object.values(levels))-Math.min(...Object.values(levels))<=1&&Object.keys(levels).length===3);
+  }
+});
+test("groupes interrogatifs et relatifs, sans la suite nominale",()=>{
+  for(const [id,expected] of [[20,"À condition que"],[500,"à quelle"],[497,"combien"],[325,"à partir de quelle"],[400,"au bout de combien"],[375,"dans lequel"],[285,"près duquel"],[499,"par où"],[74,"ce qui"],[485,"à laquelle"]]){
+    const p=find(id);assert.equal(text(p,linkWords(p)),expected,String(id));
+    for(const i of linkWords(p))assert.equal(scoreLinks(p,new Set([i]),false),1);
+  }
+});
+test("groupes verbaux et erreurs : 0 / 0,5 / 1",()=>{
+  const p=find(3);const [v,w]=p.verbes_conjugues;
+  assert.equal(anchor(p,v.mots[0],"verb"),anchor(p,v.mots.at(-1),"verb"));
+  assert.equal(scoreVerbs(p,new Set(v.mots)),.5);
+  assert.equal(scoreVerbs(p,new Set([v.mots[0],w.mots[0],0])),.5);
+  assert.equal(scoreVerbs(p,new Set([v.mots[0],0,1])),0);
+  assert.equal(scoreVerbs(p,new Set()),0);
+  assert.equal(scoreVerbs(p,new Set([v.mots[0],w.mots[0]])),1);
+  assert.notEqual(anchor(p,v.mots[0],"bound1"),anchor(p,v.mots.at(-1),"bound1"));
+});
+test("liaison, réponse exclusive et absence de liaison",()=>{
+  const p=find(500),l=linkWords(p);
+  assert.equal(scoreLinks(p,new Set([l[0],l[1]]),false),1);
+  assert.equal(scoreLinks(p,new Set([l[0],l.at(-1)+1]),false),0);
+  const x=find(1);
+  assert.equal(scoreLinks(x,new Set(),true),1);
+  assert.equal(scoreLinks(x,new Set(),false),0);
+  assert.equal(scoreLinks(x,new Set([1]),true),0);
+});
+test("bornes, groupes solidaires, tolérance et enchâssement",()=>{
+  for(const id of [500,497,20,485,29,285]){
+    const p=find(id),l=linkWords(p);
+    const sub=p.propositions.find(x=>x.fonction)||p.propositions[1];
+    const end=sub.mots.at(-1);
+    for(const x of l)assert.ok(matchBounds(p,new Set([x,end]),sub),String(id));
+    assert.ok(matchBounds(p,new Set([l.at(-1)+1,end]),sub),String(id));
+    assert.equal(matchBounds(p,new Set([l[0],l.at(-1)+1,end]),sub),false);
+  }
+  const p=find(7);
+  const [main,sub]=p.propositions;
+  assert.deepEqual(main.segments.map(x=>x.mots),[[0,1],[7,8,9]]);
+  assert.ok(matchBounds(p,new Set([9,0]),main));
+  assert.ok(matchBounds(p,new Set([6,2]),sub));
+  assert.equal(resolveBounds(p,new Set([2,6]),new Set([0,9])).score,2);
+});
+test("barème normalisé, aucune perte inter-passes",()=>{
+  const m=maxScores(draw(all,10,0));assert.deepEqual(m,{verbs:10,links:10,bounds:20,natures:20,functions:8});
+  assert.equal(grade(m,m),20);
+  assert.equal(grade({...m,verbs:9.5},m),19.9);
+  assert.equal(grade({verbs:0,links:0,bounds:0,natures:0,functions:0},m),0);
+  assert.match(gradeComment(20),/sans faute/);
+});

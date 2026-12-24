@@ -1,0 +1,115 @@
+{
+  "version_schema": 1,
+  "titre": "Propositions — corpus de référence",
+  "conventions": {
+    "indices": "Indices de tokens commençant à 0 ; offsets Unicode début inclus, fin exclue. Les signes typographiques sont non cliquables.",
+    "segments": "Segments inclusifs, hors mots subordonnés pour la principale ; portée structurelle séparée.",
+    "verbes": "Les mots du groupe verbal conjugué sont solidaires en mode repérage ; les clitiques pronominaux sont annotés séparément. Chaque mot reste sélectionnable en mode délimitation.",
+    "introducteurs": "Groupe et tête distincts ; locutions solidaires en mode repérage. Si interrogatif est une conjonction de subordination et un introducteur interrogatif.",
+    "donc": "Convention pédagogique : conjonction de coordination dans ses emplois coordonnants.",
+    "fonctions": "Seules les subordonnées reçoivent une fonction de proposition.",
+    "limite": "Les contrôles informatiques vérifient les annotations, pas la validité linguistique indépendante des analyses saisies."
+  },
+  "natures": {
+    "independante_juxtaposee": "Proposition indépendante juxtaposée",
+    "independante_coordonnee": "Proposition indépendante coordonnée",
+    "principale": "Proposition principale",
+    "subordonnee_relative": "Proposition subordonnée relative",
+    "subordonnee_conjonctive_completive": "Proposition subordonnée conjonctive complétive",
+    "subordonnee_conjonctive_circonstancielle": "Proposition subordonnée conjonctive circonstancielle",
+    "subordonnee_interrogative": "Proposition subordonnée interrogative"
+  },
+  "fonctions": {
+    "epithete": "Épithète",
+    "cod": "COD",
+    "sujet": "Sujet",
+    "attribut_du_sujet": "Attribut du sujet",
+    "coi": "COI",
+    "complement_du_nom": "Complément du nom",
+    "cc_lieu": "Complément circonstanciel de lieu",
+    "cc_temps": "Complément circonstanciel de temps",
+    "cc_cause": "Complément circonstanciel de cause",
+    "cc_but": "Complément circonstanciel de but",
+    "cc_consequence": "Complément circonstanciel de conséquence",
+    "cc_condition": "Complément circonstanciel de condition"
+  },
+  "objectifs": {
+    "phrases": 500,
+    "constructions": {
+      "juxtaposition": 50,
+      "coordination": 50,
+      "relative": 100,
+      "completive": 100,
+      "circonstancielle": 100,
+      "interrogative": 100
+    },
+    "niveaux": {
+      "1": 167,
+      "2": 167,
+      "3": 166
+    },
+    "relatives_enchassees_minimum": 50,
+    "completives": {
+      "cod": 80,
+      "sujet": 10,
+      "attribut_du_sujet": 10
+    },
+    "circonstancielles": {
+      "cc_temps": 30,
+      "cc_cause": 25,
+      "cc_but": 20,
+      "cc_consequence": 15,
+      "cc_condition": 10
+    }
+  },
+  "bilan": {
+    "phrases": 500,
+    "propositions": 1000,
+    "verbes_conjugues": 1000,
+    "constructions": {
+      "juxtaposition": 50,
+      "coordination": 50,
+      "relative": 100,
+      "completive": 100,
+      "circonstancielle": 100,
+      "interrogative": 100
+    },
+    "natures": {
+      "independante_juxtaposee": 100,
+      "independante_coordonnee": 100,
+      "principale": 400,
+      "subordonnee_relative": 100,
+      "subordonnee_conjonctive_completive": 100,
+      "subordonnee_conjonctive_circonstancielle": 100,
+      "subordonnee_interrogative": 100
+    },
+    "niveaux": {
+      "1": 167,
+      "2": 167,
+      "3": 166
+    },
+    "relatives_enchassees": 60,
+    "fonctions_completives": {
+      "cod": 80,
+      "sujet": 10,
+      "attribut_du_sujet": 10
+    },
+    "valeurs_circonstancielles": {
+      "cc_cause": 25,
+      "cc_temps": 30,
+      "cc_but": 20,
+      "cc_consequence": 15,
+      "cc_condition": 10
+    },
+    "groupes_verbaux_discontinus": 31,
+    "locutions_conjonctives": 70,
+    "doublons_normalises": 0
+  },
+  "fichiers": [
+    "corpus-1.json",
+    "corpus-2.json",
+    "corpus-3.json",
+    "corpus-4.json",
+    "corpus-5.json"
+  ]
+}

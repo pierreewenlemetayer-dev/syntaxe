@@ -1,0 +1,111 @@
+/** Règles de tirage et de notation, indépendantes de l’interface. */
+export const TYPES = ["juxtaposition","coordination","relative","completive","circonstancielle","interrogative"];
+export const NATURES = ["independante_juxtaposee","independante_coordonnee","principale","subordonnee_relative","subordonnee_conjonctive_completive","subordonnee_conjonctive_circonstancielle","subordonnee_interrogative"];
+export const FUNCTIONS = ["epithete","sujet","cod","attribut_du_sujet","cc_temps","cc_cause","cc_but","cc_consequence","cc_condition"];
+export const SKILLS = [
+  ["verbs","Repérer les verbes conjugués"],["links","Repérer les mots de liaison"],
+  ["bounds","Délimiter les propositions"],["natures","Identifier la nature"],["functions","Identifier la fonction"]
+];
+export function shuffle(input, rng=Math.random) {
+  const values=[...input];
+  for(let i=values.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[values[i],values[j]]=[values[j],values[i]]}
+  return values;
+}
+export function draw(phrases,count,level=0,rng=Math.random) {
+  if(![5,10,20].includes(count)||![0,1,2,3].includes(level)) throw Error("Paramètres invalides");
+  const kinds=count===5?[TYPES[Math.floor(rng()*2)],...TYPES.slice(2)]:
+    TYPES.flatMap((kind,i)=>Array((i<2?1:2)*(count/10)).fill(kind));
+  const order=shuffle([1,2,3],rng);
+  const levels=level?Array(count).fill(level):order.flatMap((n,i)=>Array(Math.floor(count/3)+(i<count%3?1:0)).fill(n));
+  const ks=shuffle(kinds,rng),ls=shuffle(levels,rng);
+  const pools=new Map();
+  for(const p of phrases){
+    const key=p.construction+":"+p.niveau;
+    if(!pools.has(key))pools.set(key,[]);
+    pools.get(key).push(p);
+  }
+  for(const [key,items] of pools)pools.set(key,shuffle(items,rng));
+  const chosen=ks.map((k,i)=>{
+    const p=pools.get(k+":"+ls[i])?.pop();
+    if(!p)throw Error("Corpus insuffisant pour le tirage équilibré");
+    return p;
+  });
+  return shuffle(chosen,rng);
+}
+/** L'annotation de tête et de groupe permet d'exclure la suite du GN interrogatif. */
+export function linkWords(p) {
+  const intro=p.introducteur;
+  if(!intro)return [];
+  const headEnd=Math.max(...intro.tete);
+  return intro.groupe.filter(i=>i<=headEnd);
+}
+export function verbUnit(p,i){return p.verbes_conjugues.find(u=>u.mots.includes(i))?.mots??[i]}
+export function linkUnit(p,i){const l=linkWords(p);return l.includes(i)?l:[i]}
+export function anchor(p,i,phase){
+  if(phase==="verb")return verbUnit(p,i)[0];
+  if(["link","bound1","bound2"].includes(phase))return linkUnit(p,i)[0];
+  return i;
+}
+export function expanded(p,selection,phase) {
+  const out=new Set();
+  for(const i of selection){
+    const unit=phase==="verb"?verbUnit(p,i):linkUnit(p,i);
+    for(const n of unit)out.add(n);
+  }
+  return out;
+}
+export function scoreVerbs(p,selection){
+  const good=new Set(p.verbes_conjugues.map(v=>v.mots[0]));
+  let hit=0,miss=0;
+  for(const i of new Set([...selection].map(i=>anchor(p,i,"verb"))))good.has(i)?hit++:miss++;
+  return Math.max(0,0.5*(hit-miss));
+}
+export function scoreLinks(p,selection,none){
+  const l=linkWords(p);
+  const s=new Set([...selection].map(i=>anchor(p,i,"link")));
+  return l.length?Number(!none&&s.size===1&&s.has(l[0])):Number(none&&s.size===0);
+}
+export function boundaryPairs(p,prop){
+  const l=linkWords(p),start=prop.mots[0],end=prop.mots.at(-1),starts=new Set([anchor(p,start,"bound1")]);
+  if(l.length){
+    if(l.includes(start)){
+      const following=prop.mots.find(i=>i>l.at(-1));
+      if(following!==undefined)starts.add(anchor(p,following,"bound1"));
+    }else if(p.construction==="coordination" && prop.id===2)starts.add(l[0]);
+  }
+  const last=anchor(p,end,"bound1");
+  return [...starts].filter(i=>i!==last).map(i=>new Set([i,last]));
+}
+function equalSet(a,b){return a.size===b.size&&[...a].every(i=>b.has(i))}
+export function matchBounds(p,selection,prop){
+  const s=new Set([...selection].map(i=>anchor(p,i,"bound1")));
+  return s.size===2&&boundaryPairs(p,prop).some(pair=>equalSet(s,pair));
+}
+/** Associe au mieux les deux réponses à deux propositions distinctes. */
+export function resolveBounds(p,first,second){
+  const [a,b]=p.propositions;
+  const direct=[matchBounds(p,first,a),matchBounds(p,second,b)];
+  const reverse=[matchBounds(p,first,b),matchBounds(p,second,a)];
+  const sum=x=>x.filter(Boolean).length;
+  return (sum(reverse)>sum(direct)||(sum(reverse)===sum(direct)&&reverse[0]&&!direct[0]))?
+    {order:[b.id,a.id],correct:reverse,score:sum(reverse)}:
+    {order:[a.id,b.id],correct:direct,score:sum(direct)};
+}
+export function scoreNature(prop,answer){return Number(prop.nature===answer)}
+export function scoreFunction(prop,answer){return Number(prop.fonction===answer)}
+export function maxScores(phrases){
+  return {verbs:phrases.length,links:phrases.length,bounds:2*phrases.length,natures:2*phrases.length,functions:phrases.filter(p=>p.propositions.some(x=>x.fonction)).length};
+}
+export function grade(scores,max){
+  const total=Object.values(scores).reduce((a,b)=>a+b,0),den=Object.values(max).reduce((a,b)=>a+b,0);
+  return den?Math.round(total/den*200)/10:0;
+}
+export function gradeComment(n){
+  if(n<5)return "Ne te décourage pas ! Reprends les étapes de l’analyse une à une.";
+  if(n<10)return "Poursuis tes efforts : chaque exercice te permet de progresser.";
+  if(n<13)return "C’est encourageant ! Tu commences à bien maîtriser l’analyse des propositions.";
+  if(n<16)return "Bon travail ! Ta méthode d’analyse est de plus en plus solide.";
+  if(n<18)return "Très beau travail ! Tu analyses les propositions avec beaucoup de justesse.";
+  if(n<20)return "Excellent travail ! Tu maîtrises presque parfaitement l’analyse des propositions.";
+  return "Bravo ! Une analyse grammaticale sans faute !";
+}

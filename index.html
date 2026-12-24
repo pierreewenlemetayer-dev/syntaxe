@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Apprenez à repérer, délimiter et identifier les propositions grammaticales.">
+  <meta name="theme-color" content="#393c66">
+  <title>Syntaxe</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main class="app">
+    <header class="masthead">
+      <h1><a href="./" id="home">Syntaxe</a></h1>
+      <p>Identifier les propositions grammaticales</p>
+    </header>
+    <section id="start-screen" class="panel start-panel" aria-label="Paramètres de l’exercice">
+      <fieldset>
+        <legend>Niveau de difficulté</legend>
+        <div class="settings options difficulty">
+          <label><input type="radio" name="level" value="0" checked><span>Aléatoire</span></label>
+          <label><input type="radio" name="level" value="1"><span>Facile</span></label>
+          <label><input type="radio" name="level" value="2"><span>Intermédiaire</span></label>
+          <label><input type="radio" name="level" value="3"><span>Difficile</span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Nombre de phrases</legend>
+        <div class="settings options counts">
+          <label><input type="radio" name="count" value="5"><span>5</span></label>
+          <label><input type="radio" name="count" value="10" checked><span>10</span></label>
+          <label><input type="radio" name="count" value="20"><span>20</span></label>
+        </div>
+      </fieldset>
+      <button id="start" class="primary" type="button" disabled>Démarrer</button>
+      <p id="load-status" class="status-text" role="status">Chargement du corpus…</p>
+    </section>
+    <section id="exercise-screen" class="panel exercise-panel" hidden aria-label="Exercice">
+      <div class="progress-row">
+        <span id="phrase-progress"></span>
+        <div class="progress-track" aria-hidden="true"><div id="progress-fill"></div></div>
+        <button id="help" class="help-button" title="Aide" aria-label="Aide" type="button">?</button>
+      </div>
+      <h2 id="instruction" tabindex="-1"></h2>
+      <div id="work-area" class="work-area">
+        <div id="choices-left" class="choices side-choices" hidden></div>
+        <div id="sentence-area" class="sentence-area">
+          <div class="sentence-card">
+            <div id="sentence" class="sentence" aria-label="Phrase à analyser"></div>
+            <div id="answer-extra" class="answer-extra" hidden></div>
+          </div>
+          <div id="boundary-correction" class="boundary-correction" hidden>
+            <p class="correction-label">Correction</p>
+            <div id="correct-sentence" class="sentence"></div>
+          </div>
+          <div id="nature-correction" class="nature-correction" hidden></div>
+        </div>
+        <div id="choices-right" class="choices side-choices" hidden></div>
+      </div>
+      <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
+      <div class="actions">
+        <button id="action" class="primary" type="button">Valider</button>
+      </div>
+    </section>
+    <section id="result-screen" class="panel result-panel" aria-label="Résultat" hidden>
+      <h2>Résultat</h2>
+      <div class="grade" id="grade"></div>
+      <div id="grade-track" class="grade-track" role="meter" aria-label="Note obtenue" aria-valuemin="0" aria-valuemax="20"><div id="grade-fill"></div></div>
+      <p id="comment" class="result-comment"></p>
+      <div class="skills-panel">
+        <h3>Bilan par compétence</h3>
+        <div id="skill-results"></div>
+      </div>
+      <button id="restart" class="primary" type="button">Nouvel exercice</button>
+    </section>
+    <footer>© Pierre Lemétayer – 2026</footer>
+  </main>
+  <dialog id="help-dialog">
+    <h2>Les mots de liaison</h2>
+    <p>Ce sont les conjonctions de coordination ou de subordination, les pronoms relatifs et les mots interrogatifs qui introduisent une proposition.</p>
+    <p>Une locution ou un mot interrogatif précédé d’une préposition se sélectionne d’un seul clic.</p>
+    <form method="dialog"><button class="primary">Fermer</button></form>
+  </dialog>
+  <dialog id="leave-dialog">
+    <h2>Revenir à l’accueil ?</h2>
+    <p>L’exercice en cours sera abandonné.</p>
+    <form method="dialog" class="dialog-actions">
+      <button value="cancel" class="secondary">Annuler</button>
+      <button value="leave" class="primary">Revenir à l’accueil</button>
+    </form>
+  </dialog>
+</body>
+</html>

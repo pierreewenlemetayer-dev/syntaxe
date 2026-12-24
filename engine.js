@@ -102,14 +102,14 @@ export function maxScores(phrases){
 }
 export function grade(scores,max){
   const total=Object.values(scores).reduce((a,b)=>a+b,0),den=Object.values(max).reduce((a,b)=>a+b,0);
-  return den?Math.round(total/den*200)/10:0;
+  return den?Math.round(total/den*40)/2:0;
 }
-export function gradeComment(n){
+export function gradeComment(n,perfect=n===20){
   if(n<5)return "Ne te décourage pas ! Reprends les étapes de l’analyse une à une.";
   if(n<10)return "Poursuis tes efforts : chaque exercice te permet de progresser.";
   if(n<13)return "C’est encourageant ! Tu commences à bien maîtriser l’analyse des propositions.";
   if(n<16)return "Bon travail ! Ta méthode d’analyse est de plus en plus solide.";
   if(n<18)return "Très beau travail ! Tu analyses les propositions avec beaucoup de justesse.";
-  if(n<20)return "Excellent travail ! Tu maîtrises presque parfaitement l’analyse des propositions.";
+  if(n<20||!perfect)return "Excellent travail ! Tu maîtrises presque parfaitement l’analyse des propositions.";
   return "Bravo ! Une analyse grammaticale sans faute !";
 }

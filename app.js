@@ -109,7 +109,7 @@ function nextPhrase(){
   freshPhrase();render(true);
 }
 function choiceLabel(key,isFunction){
-  return isFunction?functions[key]:labels[key]?.replace(/^Proposition /,"").replace(/^./,m=>m.toUpperCase());
+  return isFunction?functions[key]:labels[key];
 }
 function createChoice(key,isFunction){
   const b=document.createElement("button");
@@ -144,7 +144,8 @@ function renderSentence(target,{interactive=false,verbMode="all",linkMode="all",
   const dotted=new Set();
   for(const v of activeVerbs)for(let i=v.mots[0]+1;i<v.mots.at(-1);i++)if(!solid.has(i))dotted.add(i);
   if(verbMode==="selected")for(const i of s.selection)if(!solid.has(i))solid.add(i);
-  const framed=l.length>0&&(linkMode==="all"||(linkMode==="selected"&&s.selection.has(l[0])));
+  const selectedLinks=linkMode==="selected"?expanded(p,s.selection,"link"):new Set();
+  const framed=l.length>0&&(linkMode==="all"||selectedLinks.has(l[0]));
   const selectedColor=i=>turquoise.has(i)?"turquoise":pink.has(i)?"pink":"";
   const colorAt=i=>clauseColors?.get(i)??selectedColor(i);
   const frag=document.createDocumentFragment();
@@ -180,6 +181,8 @@ function renderSentence(target,{interactive=false,verbMode="all",linkMode="all",
       const c=colorAt(i);if(c)el.classList.add(c);
       if(solid.has(i))el.classList.add("verbe-solid");
       else if(dotted.has(i))el.classList.add("verbe-dotted");
+      // En phase liaison, même un mot erroné déjà souligné doit être encadré.
+      if(selectedLinks.has(i)&&!l.includes(i))el.classList.add("link-mark");
       if(good.has(i))el.classList.add("good");
       if(bad.has(i))el.classList.add("bad");
       const locked=interactive&&s.phase==="bound2"&&isSecondBoundaryLocked(p,s.firstBounds,i);

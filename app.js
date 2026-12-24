@@ -1,4 +1,4 @@
-import {NATURES,FUNCTIONS,SKILLS,draw,linkWords,verbUnit,anchor,expanded,isSecondBoundaryLocked,scoreVerbs,scoreLinks,resolveBounds,scoreNature,scoreFunction,maxScores,grade,gradeComment} from "./engine.js?v=20261224-bound-lock";
+import {NATURES,FUNCTIONS,SKILLS,draw,linkWords,verbUnit,anchor,expanded,isSecondBoundaryLocked,scoreVerbs,scoreLinks,resolveBounds,scoreNature,scoreFunction,maxScores,grade,gradeComment} from "./engine.js?v=20261224-half-point";
 const $=id=>document.getElementById(id);
 const ui=Object.fromEntries(["start-screen","exercise-screen","result-screen","start","load-status","home","phrase-progress","progress-fill","help","instruction","work-area","choices-left","choices-right","sentence","answer-extra","boundary-correction","correct-sentence","nature-correction","feedback","action","grade","grade-track","grade-fill","comment","skill-results","restart","help-dialog","leave-dialog"].map(id=>[id,$(id)]));
 let corpus=[],labels={},functions={},session=null;
@@ -300,7 +300,7 @@ function results(){
   ui.grade.replaceChildren(document.createTextNode(fmt(n)+" "));
   const denominator=document.createElement("span");denominator.textContent="/ 20";ui.grade.append(denominator);
   ui["grade-fill"].style.width=n/20*100+"%";ui["grade-fill"].style.background=meterColor(n);
-  ui["grade-track"].setAttribute("aria-valuenow",n);ui.comment.textContent=gradeComment(n);
+  ui["grade-track"].setAttribute("aria-valuenow",n);ui.comment.textContent=gradeComment(n,SKILLS.every(([key])=>session.scores[key]===session.max[key]));
   ui["skill-results"].replaceChildren();
   for(const [key,label] of SKILLS){
     const v=session.scores[key],max=session.max[key],item=document.createElement("div");

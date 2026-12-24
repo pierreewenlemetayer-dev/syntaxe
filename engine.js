@@ -46,6 +46,10 @@ export function anchor(p,i,phase){
   if(["link","bound1","bound2"].includes(phase))return linkUnit(p,i)[0];
   return i;
 }
+/** Une borne choisie à la première passe, y compris tout son groupe de liaison, est verrouillée à la seconde. */
+export function isSecondBoundaryLocked(p,firstBounds,index){
+  return firstBounds.has(anchor(p,index,"bound2"));
+}
 export function expanded(p,selection,phase) {
   const out=new Set();
   for(const i of selection){

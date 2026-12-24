@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {draw,anchor,expanded,linkWords,scoreVerbs,scoreLinks,boundaryPairs,matchBounds,resolveBounds,scoreNature,scoreFunction,maxScores,grade,gradeComment} from "../engine.js";
+import {draw,anchor,expanded,linkWords,isSecondBoundaryLocked,scoreVerbs,scoreLinks,boundaryPairs,matchBounds,resolveBounds,scoreNature,scoreFunction,maxScores,grade,gradeComment} from "../engine.js";
 const all=Array.from({length:5},(_,i)=>JSON.parse(readFileSync(new URL("../data/corpus-"+(i+1)+".json",import.meta.url)))).flat();
 const find=n=>all.find(p=>p.id===String(n).padStart(3,"0"));
 const text=(p,ids)=>ids.map(i=>p.tokens[i].texte).join(" ");
@@ -123,6 +123,22 @@ test("une liaison peut être une borne initiale, jamais une borne finale",()=>{
         assert.equal(matchBounds(p,new Set([i,b.mots.at(-1)]),b),true,p.id);
         assert.equal(matchBounds(p,new Set([b.mots[0],b.mots.at(-1)]),b),true,p.id);
       }
+    }
+  }
+});
+
+test("les choix de la première proposition sont verrouillés au second passage",()=>{
+  for(const p of all){
+    const words=p.tokens.filter(t=>t.cliquable).map(t=>t.id);
+    // Même si l'élève a sélectionné quatre bornes, chacune reste verrouillée.
+    const allBounds=new Set(p.propositions.flatMap(pr=>[pr.mots[0],pr.mots.at(-1)]).map(i=>anchor(p,i,"bound1")));
+    for(const i of words)assert.equal(isSecondBoundaryLocked(p,allBounds,i),allBounds.has(anchor(p,i,"bound2")),p.id);
+    // Une locution est verrouillée en entier, quel que soit le mot cliqué.
+    const l=linkWords(p);
+    if(l.length){
+      const first=new Set([anchor(p,l.at(-1),"bound1")]);
+      for(const i of l)assert.ok(isSecondBoundaryLocked(p,first,i),p.id);
+      for(const i of words.filter(i=>!l.includes(i)))assert.ok(!isSecondBoundaryLocked(p,first,i),p.id);
     }
   }
 });

@@ -86,3 +86,43 @@ test("barème normalisé, aucune perte inter-passes",()=>{
   assert.equal(grade({verbs:0,links:0,bounds:0,natures:0,functions:0},m),0);
   assert.match(gradeComment(20),/sans faute/);
 });
+test("appartenance grammaticale : seuls les coordonnants restent hors proposition",()=>{
+  for(const p of all){
+    const words=p.tokens.filter(t=>t.cliquable).map(t=>t.id);
+    const assigned=new Set(p.propositions.flatMap(pr=>pr.mots));
+    const omitted=words.filter(i=>!assigned.has(i));
+    const l=linkWords(p);
+    if(p.construction==="coordination"){
+      assert.deepEqual(omitted,l,p.id);
+      for(const pr of p.propositions){
+        assert.ok(l.every(i=>!pr.mots.includes(i)),p.id);
+      }
+    }else{
+      assert.deepEqual(omitted,[],p.id);
+      if(l.length){
+        const sub=p.propositions.find(pr=>pr.nature.startsWith("subordonnee_"));
+        assert.ok(sub && l.every(i=>sub.mots.includes(i)),p.id);
+      }
+    }
+  }
+});
+test("une liaison peut être une borne initiale, jamais une borne finale",()=>{
+  for(const p of all){
+    const l=linkWords(p);
+    if(!l.length)continue;
+    const [a,b]=p.propositions;
+    for(const pr of [a,b]){
+      const last=pr.mots.at(-1);
+      assert.ok(!l.includes(last),p.id);
+      for(const pair of boundaryPairs(p,pr))assert.ok(pair.has(last),p.id);
+    }
+    if(p.construction==="coordination"){
+      for(const i of l){
+        assert.equal(matchBounds(p,new Set([a.mots[0],i]),a),false,p.id);
+        assert.equal(matchBounds(p,new Set([a.mots[0],i]),b),false,p.id);
+        assert.equal(matchBounds(p,new Set([i,b.mots.at(-1)]),b),true,p.id);
+        assert.equal(matchBounds(p,new Set([b.mots[0],b.mots.at(-1)]),b),true,p.id);
+      }
+    }
+  }
+});

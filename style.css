@@ -67,6 +67,8 @@ h2 {font-size:clamp(1.05rem,2.4vw,1.35rem);line-height:1.4;margin:0 0 22px}
 .link-mark {outline:1.8px solid #252735;outline-offset:2px;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .token.turquoise,.clause.turquoise,.space.turquoise {background:var(--turquoise)}
 .token.pink,.clause.pink,.space.pink {background:var(--pink)}
+#correct-sentence .turquoise.clause-interior {background:#d8f2ef}
+#correct-sentence .pink.clause-interior {background:#fbe4ef}
 .token.dual {background:linear-gradient(135deg,var(--turquoise) 0 49%,var(--pink) 51% 100%)}
 .token.good,.space.good,.clause.good {background:var(--good);color:#254a31}
 .token.bad,.space.bad,.clause.bad {background:var(--bad);color:#79202a}

@@ -137,7 +137,7 @@ function renderChoices(){
   keys.forEach((key,i)=>(i<middle?left:right).append(createChoice(key,isFunction)));
 }
 /** Affichage fidèle aux offsets : mots élidés, ponctuation, espaces, groupes solidaires. */
-function renderSentence(target,{interactive=false,verbMode="all",linkMode="all",turquoise=new Set(),pink=new Set(),good=new Set(),bad=new Set(),clauseColors=null}={}){
+function renderSentence(target,{interactive=false,verbMode="all",linkMode="all",turquoise=new Set(),pink=new Set(),good=new Set(),bad=new Set(),clauseColors=null,boundaryWords=null}={}){
   const p=current(),s=session,l=linkWords(p);
   const activeVerbs=p.verbes_conjugues.filter(v=>verbMode==="all"||(verbMode==="selected"&&s.selection.has(v.mots[0])));
   const solid=new Set(activeVerbs.flatMap(v=>v.mots));
@@ -159,7 +159,10 @@ function renderSentence(target,{interactive=false,verbMode="all",linkMode="all",
         chunk=null;
         const space=document.createElement("span");space.className="space";space.textContent=gap;
         const a=colorAt(previous.id),b=colorAt(i);
-        if(a&&a===b&&(clauseColors||((l.includes(previous.id)&&l.includes(i)))))space.classList.add(a);
+        if(a&&a===b&&(clauseColors||((l.includes(previous.id)&&l.includes(i))))){
+          space.classList.add(a);
+          if(boundaryWords&&!(boundaryWords.has(previous.id)&&boundaryWords.has(i)&&l.includes(previous.id)&&l.includes(i)))space.classList.add("clause-interior");
+        }
         if(good.has(previous.id)&&good.has(i))space.classList.add("good");
         if(bad.has(previous.id)&&bad.has(i))space.classList.add("bad");
         const bridge=activeVerbs.find(v=>v.mots[0]<=previous.id&&v.mots.at(-1)>=i);
@@ -178,7 +181,10 @@ function renderSentence(target,{interactive=false,verbMode="all",linkMode="all",
     el.textContent=t.texte;el.className=t.cliquable?"token":"punct";
     if(t.cliquable){
       el.dataset.index=i;
-      const c=colorAt(i);if(c)el.classList.add(c);
+      const c=colorAt(i);if(c){
+        el.classList.add(c);
+        if(boundaryWords&&!boundaryWords.has(i))el.classList.add("clause-interior");
+      }
       if(solid.has(i))el.classList.add("verbe-solid");
       else if(dotted.has(i))el.classList.add("verbe-dotted");
       // En phase liaison, même un mot erroné déjà souligné doit être encadré.
@@ -211,6 +217,15 @@ function colorsFor(ids){
   ids.forEach((id,j)=>propById(id).mots.forEach(i=>m.set(i,j===0?"turquoise":"pink")));
   return m;
 }
+function boundaryWordsFor(ids){
+  const p=current(),words=new Set();
+  for(const id of ids){
+    const prop=propById(id),first=prop.mots[0],last=prop.mots.at(-1);
+    // Les bornes attendues gardent la couleur de sélection, y compris les groupes de liaison solidaires.
+    for(const i of expanded(p,new Set([first,last]),"bound1"))if(prop.mots.includes(i))words.add(i);
+  }
+  return words;
+}
 function renderPhrase(){
   const p=current(),s=session,ph=s.phase,c=s.corrected;
   const verbIds=new Set(p.verbes_conjugues.flatMap(v=>v.mots));
@@ -235,7 +250,7 @@ function renderPhrase(){
     if(ph==="bound2")options.pink=expanded(p,c?s.secondBounds:s.selection,"bound2");
     if(c){
       ui["boundary-correction"].hidden=false;
-      renderSentence(ui["correct-sentence"],{clauseColors:colorsFor(s.bounds.order)});
+      renderSentence(ui["correct-sentence"],{clauseColors:colorsFor(s.bounds.order),boundaryWords:boundaryWordsFor(s.bounds.order)});
     }
   }else if(ph==="nature1"||ph==="nature2"){
     if(c){options.clauseColors=colorsFor(s.bounds.order);renderNatureCorrection()}

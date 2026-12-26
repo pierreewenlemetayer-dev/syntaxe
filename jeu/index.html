@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101c18">
+<meta name="description" content="Identifie les propositions grammaticales dans une partie de dix phrases, en QCM ou en Oui / Non.">
+<title>Syntaxe — Le Jeu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#101c18;--panel:#1a3028;--button:#29483b;--border:#416754;--accent:#4d9175;--light:#b3dcc6;--ink:#f0f7f3}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:Fredoka,Arial,sans-serif}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:3px solid var(--light);outline-offset:3px}
+.app{min-height:100dvh;max-width:640px;margin:auto;display:flex;flex-direction:column;padding:clamp(12px,2vh,20px) 15px max(12px,env(safe-area-inset-bottom));gap:clamp(8px,1.5vh,14px)}
+header{text-align:center;color:var(--light);flex:none}
+h1{font-size:clamp(36px,7vh,58px);line-height:1;margin:0;font-weight:700}
+h1 a{color:inherit;text-decoration:none}
+h2{font-size:clamp(19px,3vh,26px);margin:0;font-weight:500}
+.status{display:flex;justify-content:space-between;gap:10px;font-size:clamp(14px,2.5vh,19px);font-weight:600;color:var(--light)}
+.game{display:flex;flex-direction:column;flex:1;gap:clamp(8px,1.7vh,15px)}
+.panel{border:2px solid var(--border);border-radius:22px;background:var(--panel);padding:clamp(12px,2.6vh,24px);text-align:center}
+.prompt{display:flex;flex-direction:column;justify-content:center;min-height:clamp(112px,20vh,170px);gap:12px}
+.word{font-size:clamp(20px,3.8vh,30px);line-height:1.55;font-weight:500;overflow-wrap:break-word}
+.word mark{color:#102a20;background:var(--light);border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.question{font-size:clamp(16px,2.7vh,22px);line-height:1.25}
+.question strong{display:block;color:var(--light);font-weight:600;margin-top:5px}
+.choices{display:grid;grid-template-columns:1fr;gap:clamp(7px,1.4vh,12px)}
+.choices.yesno{grid-template-columns:1fr 1fr}
+.choice,.mode{border:2px solid var(--border);background:var(--button);border-radius:16px;color:var(--ink);font-weight:600}
+.choice{min-height:clamp(48px,8vh,66px);font-size:clamp(16px,2.7vh,22px);line-height:1.15;padding:9px 10px}
+.choice.correct{background:#d7f5df;border-color:#20824b;color:#17673a}
+.choice.wrong{background:#ffe0df;border-color:#bf3636;color:#a42424}
+.choice:disabled{cursor:default;opacity:1}
+.feedback{text-align:center;display:flex;flex-direction:column;justify-content:center;gap:5px;font-size:clamp(15px,2.6vh,20px);line-height:1.25}
+.feedback:empty{display:none}
+.feedback .good{color:#17673a;background:#d7f5df;border-radius:8px;padding:3px 9px;align-self:center}
+.feedback .bad{color:#a42424;background:#ffe0df;border-radius:8px;padding:3px 9px;align-self:center}
+.accepted{color:var(--light);font-weight:600}
+.next{border:0;border-radius:16px;background:var(--accent);color:#081c13;min-height:clamp(44px,8vh,62px);font-size:clamp(17px,2.8vh,22px);font-weight:600;width:100%;padding:8px}
+.next:disabled{opacity:.5;cursor:default}
+.settings{display:flex;flex-direction:column;justify-content:center;gap:16px;flex:1;min-height:55vh}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mode{padding:18px 8px;font-size:23px}
+.mode.selected{background:var(--light);border-color:var(--light);color:#102a20}
+#load:not(:empty){font-size:15px;margin-top:8px;color:var(--light)}
+footer{text-align:center;font-size:clamp(11px,1.8vh,14px);color:var(--light);flex:none;margin-top:auto}
+[hidden]{display:none!important}
+@media(max-height:600px){.app{gap:7px}h1{font-size:32px}h2{font-size:17px}.panel{padding:10px}.prompt{min-height:90px;gap:7px}.word{font-size:20px;line-height:1.45}.choice{min-height:44px}.feedback{font-size:15px}.next{min-height:44px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header><h1><a href="./" id="home" aria-label="Retour à l’accueil">Syntaxe</a></h1><h2>Le Jeu</h2></header>
+<div class="status"><span id="progress">10 phrases</span><span id="score">Score : 0/10</span></div>
+<section id="settings" class="settings" aria-label="Choix du mode">
+  <div class="panel"><div class="question">Choisis ton mode de jeu</div><div id="load" role="status">Chargement des questions…</div></div>
+  <div class="modes" role="group" aria-label="Modes de jeu">
+    <button class="mode selected" data-mode="qcm" aria-pressed="true" type="button">QCM</button>
+    <button class="mode" data-mode="yn" aria-pressed="false" type="button">Oui / Non</button>
+  </div>
+  <button id="start" class="next" type="button" disabled>Jouer</button>
+</section>
+<section id="game" class="game" aria-label="Partie" hidden>
+  <div class="panel prompt"><div id="word" class="word"></div><div id="question" class="question"></div></div>
+  <div id="choices" class="choices"></div>
+  <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
+  <button id="next" class="next" type="button" hidden>Suivant</button>
+</section>
+<footer>© Pierre Lemétayer – 2026</footer>
+</main>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const COUNT=10;
+let data=[],labels={},categories=[],mode='qcm',deck=[],index=0,score=0,answered=false,started=false,loadError=false;
+document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{
+  mode=b.dataset.mode;
+  document.querySelectorAll('.mode').forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',String(x===b))});
+});
+function prepare(){
+  const chosen=[],used=new Set(),counts=new Map();
+  const pool=shuffle([...data]);
+  function take(level){
+    for(const p of pool){
+      if(used.has(p.id)||(level!=null&&p.niveau!==level))continue;
+      const available=p.propositions.filter(prop=>(counts.get(prop.nature)||0)<2);
+      if(!available.length)continue;
+      const prop=available[Math.floor(Math.random()*available.length)];
+      chosen.push({p,prop});used.add(p.id);counts.set(prop.nature,(counts.get(prop.nature)||0)+1);
+      return true;
+    }
+    return false;
+  }
+  // Chaque niveau apparaît au moins une fois ; le reste du tirage est aléatoire.
+  for(const level of shuffle([1,2,3]))if(!take(level))throw Error('Corpus insuffisant');
+  while(chosen.length<COUNT)if(!take())throw Error('Corpus insuffisant');
+  return shuffle(chosen).map(({p,prop})=>{
+    const nature=prop.nature;
+    const wrong=shuffle(categories.filter(c=>c!==nature));
+    // Tirages indépendants : aucune contrainte sur le nombre de Oui ou de Non.
+    const truth=Math.random()<0.5;
+    return {p,prop,nature,options:shuffle([nature,...wrong.slice(0,2)]),truth,proposed:truth?nature:wrong[0]};
+  });
+}
+function ranges(p,prop){
+  const tokens=new Map(p.tokens.map(t=>[t.id,t]));
+  return prop.segments.map(s=>[tokens.get(s.premier).debut,tokens.get(s.dernier).fin]).sort((a,b)=>a[0]-b[0]);
+}
+function highlight(target,p,prop){
+  const frag=document.createDocumentFragment();
+  let cursor=0;
+  for(const [start,end] of ranges(p,prop)){
+    frag.append(document.createTextNode(p.phrase.slice(cursor,start)));
+    const mark=document.createElement('mark');mark.textContent=p.phrase.slice(start,end);frag.append(mark);
+    cursor=end;
+  }
+  frag.append(document.createTextNode(p.phrase.slice(cursor)));
+  target.replaceChildren(frag);
+}
+function status(){$('progress').textContent='Phrase '+(index+1)+'/'+COUNT;$('score').textContent='Score : '+score+'/'+COUNT}
+function render(){
+  answered=false;status();$('feedback').replaceChildren();$('next').hidden=true;
+  const q=deck[index];highlight($('word'),q.p,q.prop);
+  const question=$('question');
+  question.textContent=mode==='qcm'?'Quelle est la nature de la proposition surlignée ?':'La proposition surlignée est-elle de cette nature ?';
+  if(mode==='yn'){const proposed=document.createElement('strong');proposed.textContent=labels[q.proposed];question.append(proposed)}
+  const choices=$('choices');choices.replaceChildren();choices.classList.toggle('yesno',mode==='yn');
+  (mode==='qcm'?q.options:['Oui','Non']).forEach(v=>{
+    const b=document.createElement('button');b.type='button';b.className='choice';b.textContent=mode==='qcm'?labels[v]:v;b.onclick=()=>answer(v);choices.append(b);
+  });
+}
+function answer(v){
+  if(answered||!started)return;
+  answered=true;
+  const q=deck[index],correct=mode==='qcm'?q.nature:q.truth?'Oui':'Non',ok=v===correct;
+  if(ok)score++;
+  status();[...$('choices').children].forEach((b,i)=>{
+    const x=(mode==='qcm'?q.options:['Oui','Non'])[i];
+    if(x===correct)b.classList.add('correct');else if(x===v)b.classList.add('wrong');
+    b.disabled=true;
+  });
+  const result=document.createElement('span');result.className=ok?'good':'bad';result.textContent=ok?'Bonne réponse !':'Réponse incorrecte';
+  const accepted=document.createElement('span');accepted.className='accepted';accepted.textContent='Réponse : '+labels[q.nature];
+  $('feedback').append(result,accepted);$('next').hidden=false;$('next').textContent=index===COUNT-1?'Voir le résultat':'Suivant';
+}
+function start(){
+  if(loadError){load();return}
+  try{deck=prepare()}catch(e){$('load').textContent='Impossible de préparer la partie. Réessaie.';return}
+  index=0;score=0;started=true;$('settings').hidden=true;$('game').hidden=false;render();
+}
+$('start').onclick=start;
+$('next').onclick=()=>{
+  if(!started){start();return}
+  if(!answered)return;
+  if(index===COUNT-1){
+    started=false;$('choices').replaceChildren();$('word').textContent=score+' / '+COUNT;
+    $('question').textContent='Partie terminée !';$('progress').textContent='Résultat';
+    $('feedback').replaceChildren();$('next').textContent='Rejouer';return;
+  }
+  index++;render();
+};
+let titleNavigation=false;
+$('home').onclick=e=>{
+  if(started&&!confirm('Une partie est en cours. Revenir à l’accueil ?')){e.preventDefault();return}
+  titleNavigation=true;setTimeout(()=>titleNavigation=false,1000);
+};
+window.addEventListener('beforeunload',e=>{if(started&&!titleNavigation){e.preventDefault();e.returnValue=''}});
+function validPhrase(p){
+  if(!p||typeof p.id!=='string'||typeof p.phrase!=='string'||![1,2,3].includes(p.niveau)||!Array.isArray(p.tokens)||!Array.isArray(p.propositions)||p.propositions.length!==2)return false;
+  const tokens=new Map(p.tokens.map(t=>[t.id,t]));
+  if(tokens.size!==p.tokens.length||p.tokens.some(t=>!Number.isInteger(t.debut)||!Number.isInteger(t.fin)||t.debut<0||t.fin<=t.debut||p.phrase.slice(t.debut,t.fin)!==t.texte))return false;
+  return p.propositions.every(prop=>{
+    if(!categories.includes(prop.nature)||!Array.isArray(prop.segments)||!prop.segments.length)return false;
+    let previousEnd=-1;
+    return prop.segments.every(s=>{
+      const a=tokens.get(s.premier),b=tokens.get(s.dernier);
+      if(!a||!b||!a.cliquable||!b.cliquable||a.debut<previousEnd||a.debut>=b.fin)return false;
+      previousEnd=b.fin;return true;
+    });
+  });
+}
+async function load(){
+  loadError=false;$('start').disabled=true;$('start').textContent='Jouer';$('load').textContent='Chargement des questions…';
+  try{
+    const fetchJSON=async path=>{const r=await fetch(path,{cache:'no-cache'});if(!r.ok)throw Error(r.status);return r.json()};
+    const meta=await fetchJSON('../data/index.json');
+    labels=meta.natures;categories=Object.keys(labels);
+    if(categories.length!==7||categories.some(k=>typeof labels[k]!=='string')||!Array.isArray(meta.fichiers)||!meta.fichiers.length)throw Error('Index invalide');
+    const groups=await Promise.all(meta.fichiers.map(f=>fetchJSON('../data/'+f)));
+    if(groups.some(g=>!Array.isArray(g)))throw Error('Corpus invalide');
+    const corpus=groups.flat();
+    if(corpus.length<COUNT||new Set(corpus.map(p=>p.id)).size!==corpus.length||corpus.some(p=>!validPhrase(p)))throw Error('Corpus invalide');
+    data=corpus;$('load').textContent='';$('start').disabled=false;
+  }catch(e){console.error(e);loadError=true;$('load').textContent='Impossible de charger les questions.';$('start').textContent='Réessayer';$('start').disabled=false}
+}
+load();
+})();
+</script>
+</body>
+</html>

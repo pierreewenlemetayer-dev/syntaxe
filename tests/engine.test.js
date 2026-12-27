@@ -1,7 +1,9 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {draw,anchor,expanded,linkWords,isSecondBoundaryLocked,scoreVerbs,scoreLinks,boundaryPairs,matchBounds,resolveBounds,scoreNature,scoreFunction,maxScores,grade,gradeComment} from "../engine.js";
+import {SKILLS,phasesFor,draw,anchor,expanded,linkWords,isSecondBoundaryLocked,scoreVerbs,scoreLinks,boundaryPairs,matchBounds,resolveBounds,scoreNature,scoreFunction,maxScores,grade,gradeComment} from "../engine.js";
+import {annotatedSentence,worksheetHTML} from "../worksheet.js";
+const labels=JSON.parse(readFileSync(new URL("../data/index.json",import.meta.url))).natures;
 const all=Array.from({length:5},(_,i)=>JSON.parse(readFileSync(new URL("../data/corpus-"+(i+1)+".json",import.meta.url)))).flat();
 const find=n=>all.find(p=>p.id===String(n).padStart(3,"0"));
 const text=(p,ids)=>ids.map(i=>p.tokens[i].texte).join(" ");
@@ -149,4 +151,61 @@ test("arrondi au demi-point et distinction entre 20 arrondi et sans-faute",()=>{
   }
   assert.doesNotMatch(gradeComment(20,false),/sans faute/);
   assert.match(gradeComment(20,true),/sans faute/);
+});
+
+
+test("sélection des étapes : 31 combinaisons non vides et barème adapté",()=>{
+  const keys=SKILLS.map(([key])=>key);
+  for(let mask=1;mask<32;mask++){
+    const skills=keys.filter((_,i)=>mask&(1<<i));
+    const onlyFunctions=skills.length===1&&skills[0]==="functions";
+    const phrases=draw(all,20,0,Math.random,onlyFunctions);
+    const max=maxScores(phrases,skills);
+    const earned=Object.fromEntries(keys.map(k=>[k,0]));
+    for(const p of phrases){
+      const phases=phasesFor(p,skills);
+      assert.ok(phases.length);
+      const phaseKeys={verb:"verbs",link:"links",bound1:"bounds",bound2:"bounds",nature1:"natures",nature2:"natures",function:"functions"};
+      for(const ph of phases){
+        const key=phaseKeys[ph];
+        assert.ok(skills.includes(key));
+        earned[key]++;
+      }
+      if(phases.includes("function"))assert.ok(p.propositions.some(x=>x.fonction));
+    }
+    assert.deepEqual(earned,max);
+    assert.equal(grade(earned,max),20);
+    for(const key of keys.filter(k=>!skills.includes(k)))assert.equal(max[key],0);
+  }
+});
+test("tirage fonction seule : chaque phrase a une subordonnée et niveaux/types équilibrés",()=>{
+  for(const n of [5,10,20])for(const l of [0,1,2,3])for(let i=0;i<100;i++){
+    const d=draw(all,n,l,Math.random,true);
+    assert.equal(d.length,n);
+    assert.equal(new Set(d.map(x=>x.id)).size,n);
+    assert.ok(d.every(p=>p.propositions.some(x=>x.fonction)));
+    const kinds=Object.values(counts(d,"construction"));
+    assert.equal(kinds.length,4);assert.ok(Math.max(...kinds)-Math.min(...kinds)<=1);
+    const levels=counts(d,"niveau");
+    if(l)assert.deepEqual(levels,{[l]:n});
+    else assert.ok(Object.keys(levels).length===3&&Math.max(...Object.values(levels))-Math.min(...Object.values(levels))<=1);
+  }
+});
+test("correction imprimée : deux propositions, liaison groupée et texte intact pour les 500 phrases",()=>{
+  const decode=s=>s.replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'");
+  for(const p of all){
+    const a=annotatedSentence(p);
+    assert.equal((a.match(/class="bracket">\[/g)||[]).length,2,p.id);
+    assert.equal((a.match(/class="bracket">\]/g)||[]).length,2,p.id);
+    assert.equal((a.match(/class="circled"/g)||[]).length,Number(linkWords(p).length>0),p.id);
+    assert.equal(decode(a.replace(/<sup>.*?<\/sup>/g,"").replace(/<[^>]+>/g,"").replace(/[\[\]]/g,"")),p.phrase,p.id);
+    if(p.propositions[0].segments.length>1)assert.match(a,/<span class="bracket">\]<\/span><sup>2<\/sup>.*<span class="bracket">\]<\/span><sup>1<\/sup>/);
+  }
+  for(const count of [5,10,20]){
+    const phrases=draw(all,count);
+    assert.equal((worksheetHTML(phrases,labels,false).match(/<section class="sheet/g)||[]).length,1);
+    const corrected=worksheetHTML(phrases,labels,true);
+    assert.equal((corrected.match(/<section class="sheet/g)||[]).length,2);
+    assert.equal((corrected.match(/<li>/g)||[]).length,2*count);
+  }
 });

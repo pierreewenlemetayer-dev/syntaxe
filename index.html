@@ -6,14 +6,25 @@
   <meta name="description" content="Apprenez à repérer, délimiter et identifier les propositions grammaticales.">
   <meta name="theme-color" content="#393c66">
   <title>Syntaxe</title>
-  <link rel="stylesheet" href="style.css?v=20261226-boundary-shading">
-  <script type="module" src="app.js?v=20261226-boundary-shading"></script>
+  <link rel="stylesheet" href="style.css?v=20261227-print-steps">
+  <script type="module" src="app.js?v=20261227-print-steps"></script>
 </head>
 <body>
   <main class="app">
     <header class="masthead">
       <h1><a href="./" id="home">Syntaxe</a></h1>
       <p>Identifier les propositions grammaticales</p>
+      <div id="home-tools">
+        <div class="print-tools">
+          <button id="print-toggle" class="text-link" type="button" aria-expanded="false" aria-controls="print-options" disabled>Imprimer un exercice</button>
+          <div id="print-options" class="print-options" hidden>
+            <label>Nombre de phrases : <select id="print-count"><option>5</option><option selected>10</option><option>20</option></select></label>
+            <button id="print-corrected" class="text-link" type="button">Avec corrigé</button>
+            <button id="print-exercise" class="text-link" type="button">Sans corrigé</button>
+          </div>
+        </div>
+        <button id="settings-button" class="settings-button" type="button" title="Paramètres" aria-label="Paramètres" aria-haspopup="dialog">⚙</button>
+      </div>
     </header>
     <section id="start-screen" class="panel start-panel" aria-label="Paramètres de l’exercice">
       <fieldset>
@@ -76,6 +87,26 @@
     </section>
     <footer>© Pierre Lemétayer – 2026</footer>
   </main>
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <h2 id="settings-title">Paramètres</h2>
+    <p>Choisissez les étapes de l'exercice.</p>
+    <div class="settings-select-all">
+      <button id="steps-all" type="button" class="text-link">Tout cocher</button>
+      <button id="steps-none" type="button" class="text-link">Tout décocher</button>
+    </div>
+    <fieldset id="step-options" class="step-options" aria-label="Étapes de l’exercice">
+      <label><input type="checkbox" value="verbs" checked> Souligner les verbes conjugués</label>
+      <label><input type="checkbox" value="links" checked> Entourer les mots de liaison</label>
+      <label><input type="checkbox" value="bounds" checked> Repérer les propositions</label>
+      <label><input type="checkbox" value="natures" checked> Donner la nature des propositions</label>
+      <label><input type="checkbox" value="functions" checked> Donner la fonction des propositions subordonnées</label>
+    </fieldset>
+    <p id="steps-message" role="status">Sélectionnez au moins une étape.</p>
+    <div class="dialog-actions">
+      <button id="settings-cancel" class="secondary" type="button">Annuler</button>
+      <button id="settings-save" class="primary" type="button">Valider les paramètres</button>
+    </div>
+  </dialog>
   <dialog id="help-dialog">
     <h2>Les mots de liaison</h2>
     <p>Ce sont les conjonctions de coordination ou de subordination, les pronoms relatifs et les mots interrogatifs qui introduisent une proposition.</p>
@@ -92,3 +123,4 @@
   </dialog>
 </body>
 </html>
+

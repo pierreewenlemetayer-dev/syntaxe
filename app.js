@@ -1,14 +1,19 @@
-import {NATURES,FUNCTIONS,SKILLS,draw,linkWords,verbUnit,anchor,expanded,isSecondBoundaryLocked,scoreVerbs,scoreLinks,resolveBounds,scoreNature,scoreFunction,maxScores,grade,gradeComment} from "./engine.js?v=20261224-half-point";
+import {NATURES,FUNCTIONS,SKILLS,draw,linkWords,verbUnit,anchor,expanded,isSecondBoundaryLocked,scoreVerbs,scoreLinks,resolveBounds,scoreNature,scoreFunction,maxScores,phasesFor,grade,gradeComment} from "./engine.js?v=20261227-print-steps";
+import {worksheetHTML,fitWorksheet} from "./worksheet.js?v=20261227-print-steps";
 const $=id=>document.getElementById(id);
 const ui=Object.fromEntries(["start-screen","exercise-screen","result-screen","start","load-status","home","phrase-progress","progress-fill","help","instruction","work-area","choices-left","choices-right","sentence","answer-extra","boundary-correction","correct-sentence","nature-correction","feedback","action","grade","grade-track","grade-fill","comment","skill-results","restart","help-dialog","leave-dialog"].map(id=>[id,$(id)]));
 let corpus=[],labels={},functions={},session=null;
 let loadError=false;
+const allSkills=SKILLS.map(([key])=>key);
+let activeSkills=[...allSkills];
+const stepInputs=[...document.querySelectorAll('#step-options input')];
 const fmt=n=>n.toLocaleString("fr-FR",{maximumFractionDigits:1});
 function show(screen){
   for(const id of ["start-screen","exercise-screen","result-screen"])ui[id].hidden=id!==screen;
+  $("home-tools").hidden=screen!=="start-screen";
 }
 async function load(){
-  ui.start.disabled=true;ui.start.textContent="Démarrer";loadError=false;
+  $("print-toggle").disabled=true;ui.start.disabled=true;ui.start.textContent="Démarrer";loadError=false;
   ui["load-status"].textContent="Chargement du corpus…";
   try{
     const fetchJSON=async path=>{const r=await fetch(path);if(!r.ok)throw Error(r.status);return r.json()};
@@ -17,7 +22,7 @@ async function load(){
     corpus=groups.flat();
     if(corpus.length!==500||new Set(corpus.map(p=>p.id)).size!==500)throw Error("Corpus incomplet");
     labels=meta.natures;functions=meta.fonctions;
-    ui["load-status"].textContent="";ui.start.disabled=false;
+    ui["load-status"].textContent="";ui.start.disabled=false;$("print-toggle").disabled=false;
   }catch(err){
     console.error(err);loadError=true;ui["load-status"].textContent="Le corpus n’a pas pu être chargé.";
     ui.start.textContent="Réessayer";ui.start.disabled=false;
@@ -26,7 +31,10 @@ async function load(){
 function current(){return session.phrases[session.index]}
 function propById(id){return current().propositions.find(p=>p.id===id)}
 function freshPhrase(){
-  Object.assign(session,{phase:"verb",corrected:false,selection:new Set(),none:false,firstBounds:new Set(),secondBounds:new Set(),bounds:null,natureAnswers:{},choice:null});
+  const p=current(),phases=phasesFor(p,session.skills);
+  // Sans exercice de délimitation, on part des propositions de référence.
+  Object.assign(session,{phases,phase:phases[0],corrected:false,selection:new Set(),none:false,firstBounds:new Set(),secondBounds:new Set(),
+    bounds:{order:p.propositions.map(prop=>prop.id)},natureAnswers:{},choice:null});
 }
 function start(){
   if(loadError){load();return}
@@ -34,8 +42,10 @@ function start(){
   const level=Number(document.querySelector('input[name=level]:checked').value);
   const count=Number(document.querySelector('input[name=count]:checked').value);
   try{
-    const phrases=draw(corpus,count,level);
-    session={phrases,index:0,scores:Object.fromEntries(SKILLS.map(([k])=>[k,0])),max:maxScores(phrases)};
+    const skills=[...activeSkills];
+    const functionsOnly=skills.length===1&&skills[0]==="functions";
+    const phrases=draw(corpus,count,level,Math.random,functionsOnly);
+    session={phrases,skills,index:0,scores:Object.fromEntries(SKILLS.map(([k])=>[k,0])),max:maxScores(phrases,skills)};
     freshPhrase();show("exercise-screen");render(true);
   }catch(err){
     console.error(err);ui["load-status"].textContent="Impossible de préparer cet exercice. Réessaie.";
@@ -70,14 +80,9 @@ function toggleNone(){
 function scoreAndAdvance(){
   const p=current(),s=session,ph=s.phase;
   if(s.corrected){
-    if(ph==="verb"){setPhase("link");return}
-    if(ph==="link"){setPhase("bound1");return}
-    if(ph==="bound2"){setPhase("nature1");return}
-    if(ph==="nature2"){
-      if(p.propositions.some(x=>x.fonction)){setPhase("function");return}
-      nextPhrase();return;
-    }
-    if(ph==="function"){nextPhrase();return}
+    const next=s.phases[s.phases.indexOf(ph)+1];
+    if(next)setPhase(next);else nextPhrase();
+    return;
   }
   if(ph==="verb"){s.scores.verbs+=scoreVerbs(p,s.selection);s.corrected=true;render(true);return}
   if(ph==="link"){
@@ -315,9 +320,12 @@ function results(){
   ui.grade.replaceChildren(document.createTextNode(fmt(n)+" "));
   const denominator=document.createElement("span");denominator.textContent="/ 20";ui.grade.append(denominator);
   ui["grade-fill"].style.width=n/20*100+"%";ui["grade-fill"].style.background=meterColor(n);
-  ui["grade-track"].setAttribute("aria-valuenow",n);ui.comment.textContent=gradeComment(n,SKILLS.every(([key])=>session.scores[key]===session.max[key]));
+  ui["grade-track"].setAttribute("aria-valuenow",n);
+  const perfect=session.skills.every(key=>session.scores[key]===session.max[key]);
+  ui.comment.textContent=session.skills.length<allSkills.length&&perfect?"Bravo ! Toutes tes réponses sont correctes !":gradeComment(n,perfect);
   ui["skill-results"].replaceChildren();
   for(const [key,label] of SKILLS){
+    if(!session.skills.includes(key))continue;
     const v=session.scores[key],max=session.max[key],item=document.createElement("div");
     item.className="skill-item";
     const line=document.createElement("div");line.className="skill-label";
@@ -345,4 +353,49 @@ ui.help.addEventListener("click",()=>ui["help-dialog"].showModal());
 for(const dialog of [ui["help-dialog"],ui["leave-dialog"]]){
   dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close("cancel")});
 }
+// Les paramètres ne sont appliqués qu’après validation.
+function syncSteps(){
+  const valid=stepInputs.some(input=>input.checked);
+  $("settings-save").disabled=!valid;
+  $("steps-message").classList.toggle("invalid",!valid);
+}
+$("settings-button").addEventListener("click",()=>{
+  stepInputs.forEach(input=>input.checked=activeSkills.includes(input.value));
+  syncSteps();$("settings-dialog").showModal();
+});
+stepInputs.forEach(input=>input.addEventListener("change",syncSteps));
+for(const [id,checked] of [["steps-all",true],["steps-none",false]]){
+  $(id).addEventListener("click",()=>{stepInputs.forEach(input=>input.checked=checked);syncSteps()});
+}
+$("settings-cancel").addEventListener("click",()=>$("settings-dialog").close());
+$("settings-save").addEventListener("click",()=>{
+  const selected=stepInputs.filter(input=>input.checked).map(input=>input.value);
+  if(!selected.length)return;
+  activeSkills=selected;$("settings-dialog").close();
+});
+$("settings-dialog").addEventListener("click",e=>{if(e.target===$("settings-dialog"))$("settings-dialog").close()});
+
+// Le tirage papier utilise le niveau choisi, mais les quatre consignes sont toujours les mêmes.
+$("print-toggle").addEventListener("click",()=>{
+  const options=$("print-options");
+  if(options.hidden)$("print-count").value=document.querySelector('input[name=count]:checked').value;
+  options.hidden=!options.hidden;$("print-toggle").setAttribute("aria-expanded",String(!options.hidden));
+});
+function printExercise(corrected){
+  if(!corpus.length)return;
+  try{
+    const level=Number(document.querySelector('input[name=level]:checked').value);
+    const phrases=draw(corpus,Number($("print-count").value),level);
+    const w=window.open("","_blank");
+    if(!w){alert("Autorisez les fenêtres surgissantes pour imprimer.");return}
+    w.document.open();w.document.write(worksheetHTML(phrases,labels,corrected));w.document.close();
+    // Les dimensions sont définies pour A4, puis contrôlées avant l'ouverture du dialogue.
+    fitWorksheet(w.document);w.focus();w.print();
+  }catch(err){
+    console.error(err);ui["load-status"].textContent="Impossible de préparer le PDF. Réessaie.";
+  }
+}
+$("print-corrected").addEventListener("click",()=>printExercise(true));
+$("print-exercise").addEventListener("click",()=>printExercise(false));
 load();
+

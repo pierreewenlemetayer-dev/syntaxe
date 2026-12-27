@@ -11,9 +11,10 @@ export function shuffle(input, rng=Math.random) {
   for(let i=values.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[values[i],values[j]]=[values[j],values[i]]}
   return values;
 }
-export function draw(phrases,count,level=0,rng=Math.random) {
+export function draw(phrases,count,level=0,rng=Math.random,functionsOnly=false) {
   if(![5,10,20].includes(count)||![0,1,2,3].includes(level)) throw Error("Paramètres invalides");
-  const kinds=count===5?[TYPES[Math.floor(rng()*2)],...TYPES.slice(2)]:
+  const subordinateTypes=functionsOnly?shuffle(TYPES.slice(2),rng):[];
+  const kinds=functionsOnly?subordinateTypes.flatMap((kind,i)=>Array(Math.floor(count/4)+(i<count%4?1:0)).fill(kind)):count===5?[TYPES[Math.floor(rng()*2)],...TYPES.slice(2)]:
     TYPES.flatMap((kind,i)=>Array((i<2?1:2)*(count/10)).fill(kind));
   const order=shuffle([1,2,3],rng);
   const levels=level?Array(count).fill(level):order.flatMap((n,i)=>Array(Math.floor(count/3)+(i<count%3?1:0)).fill(n));
@@ -97,8 +98,21 @@ export function resolveBounds(p,first,second){
 }
 export function scoreNature(prop,answer){return Number(prop.nature===answer)}
 export function scoreFunction(prop,answer){return Number(prop.fonction===answer)}
-export function maxScores(phrases){
-  return {verbs:phrases.length,links:phrases.length,bounds:2*phrases.length,natures:2*phrases.length,functions:phrases.filter(p=>p.propositions.some(x=>x.fonction)).length};
+export function maxScores(phrases,skills=SKILLS.map(([key])=>key)){
+  const max={verbs:phrases.length,links:phrases.length,bounds:2*phrases.length,natures:2*phrases.length,functions:phrases.filter(p=>p.propositions.some(x=>x.fonction)).length};
+  for(const key of Object.keys(max))if(!skills.includes(key))max[key]=0;
+  return max;
+}
+/** Les étapes sont indépendantes ; seules celles demandées et applicables sont proposées. */
+export function phasesFor(p,skills){
+  const has=key=>skills.includes(key);
+  return [
+    ...(has("verbs")?["verb"]:[]),
+    ...(has("links")?["link"]:[]),
+    ...(has("bounds")?["bound1","bound2"]:[]),
+    ...(has("natures")?["nature1","nature2"]:[]),
+    ...(has("functions")&&p.propositions.some(x=>x.fonction)?["function"]:[])
+  ];
 }
 export function grade(scores,max){
   const total=Object.values(scores).reduce((a,b)=>a+b,0),den=Object.values(max).reduce((a,b)=>a+b,0);
@@ -113,3 +127,4 @@ export function gradeComment(n,perfect=n===20){
   if(n<20||!perfect)return "Excellent travail ! Tu maîtrises presque parfaitement l’analyse des propositions.";
   return "Bravo ! Une analyse grammaticale sans faute !";
 }
+

@@ -209,3 +209,22 @@ test("correction imprimée : deux propositions, liaison groupée et texte intact
     assert.equal((corrected.match(/<li>/g)||[]).length,2*count);
   }
 });
+
+test("encouragements : 30 sélections ciblées sans généralisation à toute l’analyse",()=>{
+  const keys=SKILLS.map(([key])=>key);
+  const topics=["verbes conjugués","mots de liaison","délimitation des propositions","nature des propositions","fonction des propositions subordonnées"];
+  for(let mask=1;mask<31;mask++){
+    const skills=keys.filter((k,i)=>mask&(1<<i));
+    for(let n=0;n<=20;n+=.5){
+      const comment=gradeComment(n,false,skills);
+      assert.doesNotMatch(comment,/analyse|sans faute|toutes tes réponses/i);
+      if(n>=10){
+        const expected=skills.length===1?topics[keys.indexOf(skills[0])]:"les compétences travaillées";
+        assert.ok(comment.includes(expected),comment);
+      }
+    }
+    assert.equal(gradeComment(20,true,skills),"Bravo ! Toutes tes réponses sont correctes !");
+  }
+  for(let n=0;n<=20;n+=.5)assert.equal(gradeComment(n,false,keys),gradeComment(n,false));
+  assert.equal(gradeComment(20,true,keys),"Bravo ! Une analyse grammaticale sans faute !");
+});

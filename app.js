@@ -1,4 +1,4 @@
-import {NATURES,FUNCTIONS,SKILLS,draw,linkWords,verbUnit,anchor,expanded,isSecondBoundaryLocked,scoreVerbs,scoreLinks,resolveBounds,scoreNature,scoreFunction,maxScores,phasesFor,grade,gradeComment} from "./engine.js?v=20261227-print-steps";
+import {NATURES,FUNCTIONS,SKILLS,draw,linkWords,verbUnit,anchor,expanded,isSecondBoundaryLocked,scoreVerbs,scoreLinks,resolveBounds,scoreNature,scoreFunction,maxScores,phasesFor,grade,gradeComment} from "./engine.js?v=20261227-targeted-feedback";
 import {worksheetHTML,fitWorksheet} from "./worksheet.js?v=20261227-print-steps";
 const $=id=>document.getElementById(id);
 const ui=Object.fromEntries(["start-screen","exercise-screen","result-screen","start","load-status","home","phrase-progress","progress-fill","help","instruction","work-area","choices-left","choices-right","sentence","answer-extra","boundary-correction","correct-sentence","nature-correction","feedback","action","grade","grade-track","grade-fill","comment","skill-results","restart","help-dialog","leave-dialog"].map(id=>[id,$(id)]));
@@ -322,7 +322,7 @@ function results(){
   ui["grade-fill"].style.width=n/20*100+"%";ui["grade-fill"].style.background=meterColor(n);
   ui["grade-track"].setAttribute("aria-valuenow",n);
   const perfect=session.skills.every(key=>session.scores[key]===session.max[key]);
-  ui.comment.textContent=session.skills.length<allSkills.length&&perfect?"Bravo ! Toutes tes réponses sont correctes !":gradeComment(n,perfect);
+  ui.comment.textContent=gradeComment(n,perfect,session.skills);
   ui["skill-results"].replaceChildren();
   for(const [key,label] of SKILLS){
     if(!session.skills.includes(key))continue;

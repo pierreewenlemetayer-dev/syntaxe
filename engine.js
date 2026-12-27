@@ -118,7 +118,25 @@ export function grade(scores,max){
   const total=Object.values(scores).reduce((a,b)=>a+b,0),den=Object.values(max).reduce((a,b)=>a+b,0);
   return den?Math.round(total/den*40)/2:0;
 }
-export function gradeComment(n,perfect=n===20){
+export function gradeComment(n,perfect=n===20,skills=SKILLS.map(([key])=>key)){
+  // Pour un entraînement ciblé, ne jamais attribuer une maîtrise de toute l'analyse.
+  if(skills.length<SKILLS.length){
+    const focus={
+      verbs:"le repérage des verbes conjugués",
+      links:"le repérage des mots de liaison",
+      bounds:"la délimitation des propositions",
+      natures:"l’identification de la nature des propositions",
+      functions:"l’identification de la fonction des propositions subordonnées"
+    };
+    const topic=skills.length===1?focus[skills[0]]:"les compétences travaillées";
+    if(n<5)return "Ne te décourage pas ! Continue à t’entraîner.";
+    if(n<10)return "Poursuis tes efforts : chaque exercice te permet de progresser.";
+    if(n<13)return "C’est encourageant ! Tu progresses dans "+topic+".";
+    if(n<16)return "Bon travail ! Tu maîtrises de mieux en mieux "+topic+".";
+    if(n<18)return "Très beau travail ! Tu maîtrises bien "+topic+".";
+    if(n<20||!perfect)return "Excellent travail ! Tu maîtrises presque parfaitement "+topic+".";
+    return "Bravo ! Toutes tes réponses sont correctes !";
+  }
   if(n<5)return "Ne te décourage pas ! Reprends les étapes de l’analyse une à une.";
   if(n<10)return "Poursuis tes efforts : chaque exercice te permet de progresser.";
   if(n<13)return "C’est encourageant ! Tu commences à bien maîtriser l’analyse des propositions.";

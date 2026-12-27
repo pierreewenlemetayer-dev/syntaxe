@@ -1,5 +1,5 @@
 import {NATURES,FUNCTIONS,SKILLS,draw,linkWords,verbUnit,anchor,expanded,isSecondBoundaryLocked,scoreVerbs,scoreLinks,resolveBounds,scoreNature,scoreFunction,maxScores,phasesFor,grade,gradeComment} from "./engine.js?v=20261227-targeted-feedback";
-import {worksheetHTML,fitWorksheet} from "./worksheet.js?v=20261227-print-steps";
+import {worksheetHTML,fitWorksheet} from "./worksheet.js?v=20261227-print-identity";
 const $=id=>document.getElementById(id);
 const ui=Object.fromEntries(["start-screen","exercise-screen","result-screen","start","load-status","home","phrase-progress","progress-fill","help","instruction","work-area","choices-left","choices-right","sentence","answer-extra","boundary-correction","correct-sentence","nature-correction","feedback","action","grade","grade-track","grade-fill","comment","skill-results","restart","help-dialog","leave-dialog"].map(id=>[id,$(id)]));
 let corpus=[],labels={},functions={},session=null;

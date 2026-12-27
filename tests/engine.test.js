@@ -228,3 +228,17 @@ test("encouragements : 30 sélections ciblées sans généralisation à toute l�
   for(let n=0;n<=20;n+=.5)assert.equal(gradeComment(n,false,keys),gradeComment(n,false));
   assert.equal(gradeComment(20,true,keys),"Bravo ! Une analyse grammaticale sans faute !");
 });
+
+test("fiche papier : encart d’identité au recto seulement et consigne justifiée",()=>{
+  for(const n of [5,10,20])for(const corrected of [false,true]){
+    const html=worksheetHTML(draw(all,n),labels,corrected);
+    assert.equal((html.match(/class="student-info"/g)||[]).length,1);
+    assert.match(html,/<div class="student-name">Nom : /);
+    assert.match(html,/<div class="student-class">Classe : /);
+    assert.match(html,/\.instruction\s*\{[^}]*text-align:justify/);
+    const recto=html.split('<section class="sheet answers')[0];
+    assert.ok(recto.includes('class="student-info"'));
+    assert.ok(recto.indexOf('class="student-info"')<recto.indexOf('class="instruction"'));
+    if(corrected)assert.ok(!html.split('<section class="sheet answers')[1].includes('class="student-info"'));
+  }
+});

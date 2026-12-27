@@ -39,7 +39,7 @@ export function worksheetHTML(phrases,labels,corrected){
     return '<li><div class="row-content"><div class="phrase">'+sentence+'</div>'+natures+'</div></li>';
   }).join('')+'</ol>';
   const sheet=(answers)=>'<section class="sheet '+(answers?'answers':'exercise')+' count-'+count+'"><h1>Syntaxe'+(answers?' — Corrigé':'')+'</h1>'+
-    (answers?'':'<p class="instruction">Soulignez les verbes conjugués, entourez les mots de liaison, mettez les propositions entre crochets et donnez leur nature.</p>')+
+    (answers?'':'<div class="student-info"><div class="student-name">Nom : <span class="write-line"></span></div><div class="student-class">Classe : <span class="write-line"></span></div></div><p class="instruction">Soulignez les verbes conjugués, entourez les mots de liaison, mettez les propositions entre crochets et donnez leur nature.</p>')+
     rows(answers)+'<footer>© Pierre Lemétayer – 2026</footer></section>';
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Syntaxe — Exercice</title><style>
 @page {size:A4 portrait;margin:12mm}
@@ -49,7 +49,12 @@ body {font:11.5pt Verdana,Arial,sans-serif;color:#222}
 .sheet {width:186mm;height:272mm;break-inside:avoid;display:flex;flex-direction:column;margin:0 auto;--sheet-font:11.5pt;font-size:var(--sheet-font)}
 .sheet + .sheet {break-before:page}
 h1 {font:700 19pt Georgia,serif;text-align:center;color:#393c66;margin:0 0 3mm}
-.instruction {font-weight:bold;font-size:11pt;line-height:1.4;margin:0 0 4mm}
+.student-info {display:flex;flex:none;gap:8mm;border:1px solid #555;padding:2mm 3mm;margin:0 0 3mm;font-size:10.5pt;line-height:1.3}
+.student-info > div {display:flex;align-items:baseline;gap:2mm;min-width:0}
+.student-name {flex:3}
+.student-class {flex:1}
+.write-line {flex:1;align-self:stretch;border-bottom:1px solid #555}
+.instruction {font-weight:bold;font-size:11pt;line-height:1.4;margin:0 0 4mm;text-align:justify}
 .rows {margin:0;padding-left:9mm;list-style:decimal;font-size:inherit;line-height:1.35}
 .rows li {padding-left:1mm;break-inside:avoid}
 .exercise .rows li {padding-bottom:7mm}

@@ -157,3 +157,11 @@ dialog::backdrop {background:#28274185}
 .step-options input {width:18px;height:18px;flex:none;margin:1px 0 0;accent-color:var(--accent)}
 #steps-message {font-size:.84rem;color:#68667c;margin:15px 0}
 #steps-message.invalid {color:var(--bad-ink);font-weight:700}
+
+/* Identité : mêmes champs que Fonctions, dans la palette Syntaxe. */
+.identity{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px;margin-bottom:20px}
+.student-name{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;font-size:.92rem}
+.student-name input{font:inherit;font-weight:normal;color:var(--accent);border:1px solid #b9b8d1;border-radius:7px;background:#fff;padding:7px 8px;width:clamp(90px,15vw,190px);min-width:0}
+.student-name input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.result-identity{font-size:.92rem;overflow-wrap:anywhere}
+@media(max-width:700px){.student-name{font-size:.75rem;gap:3px}.student-name input{width:clamp(60px,19vw,110px);padding:5px 4px;font-size:.75rem}}

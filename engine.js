@@ -119,28 +119,37 @@ export function grade(scores,max){
   return den?Math.round(total/den*40)/2:0;
 }
 export function gradeComment(n,perfect=n===20,skills=SKILLS.map(([key])=>key)){
-  // Pour un entraînement ciblé, ne jamais attribuer une maîtrise de toute l'analyse.
-  if(skills.length<SKILLS.length){
+  // Même barème pour les trois configurations ; le commentaire porte sur l'exercice réalisé.
+  if(skills.length===1){
     const focus={
-      verbs:"le repérage des verbes conjugués",
-      links:"le repérage des mots de liaison",
-      bounds:"la délimitation des propositions",
-      natures:"l’identification de la nature des propositions",
-      functions:"l’identification de la fonction des propositions subordonnées"
+      verbs:["le repérage des verbes conjugués","au repérage des verbes conjugués","Tu repères correctement la plupart des verbes conjugués.","Tu as correctement repéré tous les verbes conjugués, sans aucune erreur !"],
+      links:["le repérage des mots de liaison","au repérage des mots de liaison","Tu repères correctement la plupart des mots de liaison.","Tu as correctement repéré tous les mots de liaison, sans aucune erreur !"],
+      bounds:["la délimitation des propositions","à la délimitation des propositions","Tu délimites correctement la plupart des propositions.","Tu as correctement délimité toutes les propositions, sans aucune erreur !"],
+      natures:["l’identification de la nature des propositions","à l’identification de la nature des propositions","Tu identifies correctement la nature de la plupart des propositions.","Tu as correctement identifié la nature de toutes les propositions, sans aucune erreur !"],
+      functions:["l’identification de la fonction des propositions subordonnées","à l’identification de la fonction des propositions subordonnées","Tu identifies correctement la fonction de la plupart des propositions subordonnées.","Tu as correctement identifié la fonction de toutes les propositions subordonnées, sans aucune erreur !"]
     };
-    const topic=skills.length===1?focus[skills[0]]:"les compétences travaillées";
-    if(n<5)return "Ne te décourage pas ! Continue à t’entraîner.";
-    if(n<10)return "Poursuis tes efforts : chaque exercice te permet de progresser.";
-    if(n<13)return "C’est encourageant ! Tu progresses dans "+topic+".";
-    if(n<16)return "Bon travail ! Tu maîtrises de mieux en mieux "+topic+".";
+    const [topic,training,good,allCorrect]=focus[skills[0]];
+    if(n<5)return "Ne te décourage pas ! Continue à t’entraîner "+training+".";
+    if(n<10)return "Encore quelques difficultés dans "+topic+". Observe bien les corrections et poursuis ton entraînement.";
+    if(n<13)return "C’est encourageant ! Continue à travailler "+topic+".";
+    if(n<16)return "Bon travail ! "+good;
     if(n<18)return "Très beau travail ! Tu maîtrises bien "+topic+".";
     if(n<20||!perfect)return "Excellent travail ! Tu maîtrises presque parfaitement "+topic+".";
+    return "Bravo ! "+allCorrect;
+  }
+  if(skills.length<SKILLS.length){
+    if(n<5)return "Ne te décourage pas ! Prends le temps de relire les corrections avant de recommencer.";
+    if(n<10)return "Encore quelques difficultés. Observe bien les corrections et poursuis ton entraînement.";
+    if(n<13)return "C’est encourageant ! Reviens sur tes erreurs pour mieux les comprendre.";
+    if(n<16)return "Bon travail ! La plupart de tes réponses sont correctes.";
+    if(n<18)return "Très bon travail ! Il ne reste que quelques erreurs à corriger.";
+    if(n<20||!perfect)return "Excellent travail ! Tu as presque tout réussi.";
     return "Bravo ! Toutes tes réponses sont correctes !";
   }
   if(n<5)return "Ne te décourage pas ! Reprends les étapes de l’analyse une à une.";
   if(n<10)return "Poursuis tes efforts : chaque exercice te permet de progresser.";
-  if(n<13)return "C’est encourageant ! Tu commences à bien maîtriser l’analyse des propositions.";
-  if(n<16)return "Bon travail ! Ta méthode d’analyse est de plus en plus solide.";
+  if(n<13)return "C’est encourageant ! Poursuis ton entraînement en prenant le temps de comprendre tes erreurs.";
+  if(n<16)return "Bon travail ! Ta méthode d’analyse est solide. Continue de t’exercer pour t’améliorer encore.";
   if(n<18)return "Très beau travail ! Tu analyses les propositions avec beaucoup de justesse.";
   if(n<20||!perfect)return "Excellent travail ! Tu maîtrises presque parfaitement l’analyse des propositions.";
   return "Bravo ! Une analyse grammaticale sans faute !";

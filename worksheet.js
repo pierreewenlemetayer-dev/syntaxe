@@ -31,7 +31,8 @@ export function annotatedSentence(p){
   }
   return html+esc(p.phrase.slice(offset));
 }
-export function worksheetHTML(phrases,labels,corrected){
+export function worksheetHTML(phrases,labels,corrected,identity={}){
+  const field=value=>value?'<span class="filled-identity">'+esc(value)+'</span>':'<span class="write-line"></span>';
   const count=phrases.length;
   const rows=answers=>'<ol class="rows">'+phrases.map(p=>{
     const sentence=answers?annotatedSentence(p):esc(p.phrase);
@@ -39,7 +40,7 @@ export function worksheetHTML(phrases,labels,corrected){
     return '<li><div class="row-content"><div class="phrase">'+sentence+'</div>'+natures+'</div></li>';
   }).join('')+'</ol>';
   const sheet=(answers)=>'<section class="sheet '+(answers?'answers':'exercise')+' count-'+count+'"><h1>Syntaxe'+(answers?' — Corrigé':'')+'</h1>'+
-    (answers?'':'<div class="student-info"><div class="student-name">Nom : <span class="write-line"></span></div><div class="student-class">Classe : <span class="write-line"></span></div></div><p class="instruction">Soulignez les verbes conjugués, entourez les mots de liaison, mettez les propositions entre crochets et donnez leur nature.</p>')+
+    (answers?'':'<div class="student-info"><div class="student-name">Nom : '+field(identity.name)+'</div><div class="student-class">Classe : '+field(identity.schoolClass)+'</div></div><p class="instruction">Soulignez les verbes conjugués, entourez les mots de liaison, mettez les propositions entre crochets et donnez leur nature.</p>')+
     rows(answers)+'<footer>© Pierre Lemétayer – 2026</footer></section>';
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Syntaxe — Exercice</title><style>
 @page {size:A4 portrait;margin:12mm}
@@ -54,6 +55,7 @@ h1 {font:700 19pt Georgia,serif;text-align:center;color:#393c66;margin:0 0 3mm}
 .student-name {flex:3}
 .student-class {flex:1}
 .write-line {flex:1;align-self:stretch;border-bottom:1px solid #555}
+.filled-identity {min-width:0;overflow-wrap:anywhere}
 .instruction {font-weight:bold;font-size:11pt;line-height:1.4;margin:0 0 4mm;text-align:justify}
 .rows {margin:0;padding-left:9mm;list-style:decimal;font-size:inherit;line-height:1.35}
 .rows li {padding-left:1mm;break-inside:avoid}

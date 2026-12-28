@@ -1,4 +1,4 @@
-import {NATURES,FUNCTIONS,SKILLS,draw,linkWords,verbUnit,anchor,expanded,isSecondBoundaryLocked,scoreVerbs,scoreLinks,resolveBounds,scoreNature,scoreFunction,maxScores,phasesFor,grade,gradeComment} from "./engine.js?v=20261227-targeted-feedback";
+import {NATURES,FUNCTIONS,SKILLS,draw,linkWords,verbUnit,anchor,expanded,isSecondBoundaryLocked,scoreVerbs,scoreLinks,resolveBounds,boundaryPairs,scoreNature,scoreFunction,maxScores,phasesFor,grade,gradeComment} from "./engine.js?v=20261227-targeted-feedback";
 import {worksheetHTML,fitWorksheet} from "./worksheet.js?v=20261228-identite";
 const $=id=>document.getElementById(id);
 const ui=Object.fromEntries(["start-screen","exercise-screen","result-screen","start","load-status","home","phrase-progress","progress-fill","help","instruction","work-area","choices-left","choices-right","sentence","answer-extra","boundary-correction","correct-sentence","nature-correction","feedback","action","grade","grade-track","grade-fill","comment","skill-results","restart","help-dialog","leave-dialog"].map(id=>[id,$(id)]));
@@ -32,6 +32,7 @@ function current(){return session.phrases[session.index]}
 function propById(id){return current().propositions.find(p=>p.id===id)}
 function freshPhrase(){
   const p=current(),phases=phasesFor(p,session.skills);
+  session.history.push({phrase:p.phrase,rows:[]});
   // Sans exercice de délimitation, on part des propositions de référence.
   Object.assign(session,{phases,phase:phases[0],corrected:false,selection:new Set(),none:false,firstBounds:new Set(),secondBounds:new Set(),
     bounds:{order:p.propositions.map(prop=>prop.id)},natureAnswers:{},choice:null});
@@ -45,7 +46,7 @@ function start(){
     const skills=[...activeSkills];
     const functionsOnly=skills.length===1&&skills[0]==="functions";
     const phrases=draw(corpus,count,level,Math.random,functionsOnly);
-    session={phrases,skills,index:0,scores:Object.fromEntries(SKILLS.map(([k])=>[k,0])),max:maxScores(phrases,skills)};
+    session={phrases,skills,index:0,history:[],scores:Object.fromEntries(SKILLS.map(([k])=>[k,0])),max:maxScores(phrases,skills)};
     freshPhrase();show("exercise-screen");render(true);
   }catch(err){
     console.error(err);ui["load-status"].textContent="Impossible de préparer cet exercice. Réessaie.";
@@ -77,6 +78,22 @@ function toggleToken(index,keyboard=false){
 function toggleNone(){
   session.none=!session.none;session.selection.clear();render(false);$("none-link")?.focus();
 }
+// Les réponses sont conservées uniquement en mémoire, pour l'impression du bilan.
+function tokenWords(p,ids){
+  const wanted=new Set(ids),tokens=p.tokens.filter(t=>wanted.has(t.id));
+  let out="",previous=null;
+  for(const token of tokens){
+    if(previous)out+=token.id===previous.id+1?p.phrase.slice(previous.fin,token.debut):" … ";
+    out+=token.texte;previous=token;
+  }
+  return out||"Aucune réponse";
+}
+function selectedWords(p,selection,phase){
+  return [...selection].sort((a,b)=>a-b).map(i=>tokenWords(p,expanded(p,new Set([i]),phase))).join(" ; ")||"Aucune réponse";
+}
+function rememberAnswer(title,answer,expected,score,max){
+  session.history.at(-1).rows.push({title,answer,expected,score,max});
+}
 function scoreAndAdvance(){
   const p=current(),s=session,ph=s.phase;
   if(s.corrected){
@@ -84,27 +101,40 @@ function scoreAndAdvance(){
     if(next)setPhase(next);else nextPhrase();
     return;
   }
-  if(ph==="verb"){s.scores.verbs+=scoreVerbs(p,s.selection);s.corrected=true;render(true);return}
+  if(ph==="verb"){
+    const points=scoreVerbs(p,s.selection);s.scores.verbs+=points;
+    rememberAnswer("Verbes conjugués",selectedWords(p,s.selection,"verb"),p.verbes_conjugues.map(v=>tokenWords(p,v.mots)).join(" ; "),points,1);
+    s.corrected=true;render(true);return
+  }
   if(ph==="link"){
     if(!s.none&&!s.selection.size)return;
-    s.scores.links+=scoreLinks(p,s.selection,s.none);s.corrected=true;render(true);return;
+    const points=scoreLinks(p,s.selection,s.none),links=linkWords(p);s.scores.links+=points;
+    rememberAnswer("Mots de liaison",s.none?"Aucun mot de liaison":selectedWords(p,s.selection,"link"),links.length?tokenWords(p,links):"Aucun mot de liaison",points,1);
+    s.corrected=true;render(true);return;
   }
   if(ph==="bound1"){s.firstBounds=new Set(s.selection);setPhase("bound2");return}
   if(ph==="bound2"){
     s.secondBounds=new Set(s.selection);
     s.bounds=resolveBounds(p,s.firstBounds,s.secondBounds);s.scores.bounds+=s.bounds.score;
+    [s.firstBounds,s.secondBounds].forEach((selection,i)=>{
+      const prop=propById(s.bounds.order[i]),expected=boundaryPairs(p,prop).map(pair=>selectedWords(p,pair,"bound1")).join(" ou ");
+      rememberAnswer("Délimitation, proposition "+(i+1),selectedWords(p,selection,"bound1"),expected,Number(s.bounds.correct[i]),1);
+    });
     s.corrected=true;render(true);return;
   }
   if(ph==="nature1"||ph==="nature2"){
     if(!s.choice)return;
     const id=s.bounds.order[ph==="nature1"?0:1];
-    s.natureAnswers[id]=s.choice;s.scores.natures+=scoreNature(propById(id),s.choice);
+    const prop=propById(id),points=scoreNature(prop,s.choice);
+    s.natureAnswers[id]=s.choice;s.scores.natures+=points;
+    rememberAnswer("Nature : "+tokenWords(p,prop.mots),choiceLabel(s.choice,false),choiceLabel(prop.nature,false),points,1);
     if(ph==="nature1"){setPhase("nature2");return}
     s.corrected=true;render(true);return;
   }
   if(ph==="function"){
     if(!s.choice)return;
-    s.scores.functions+=scoreFunction(p.propositions.find(x=>x.fonction),s.choice);
+    const prop=p.propositions.find(x=>x.fonction),points=scoreFunction(prop,s.choice);s.scores.functions+=points;
+    rememberAnswer("Fonction : "+tokenWords(p,prop.mots),choiceLabel(s.choice,true),choiceLabel(prop.fonction,true),points,1);
     s.corrected=true;render(true);
   }
 }
@@ -398,6 +428,23 @@ function printExercise(corrected){
     console.error(err);ui["load-status"].textContent="Impossible de préparer le PDF. Réessaie.";
   }
 }
+function resultHTML(result,identity){
+  const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const n=grade(result.scores,result.max),perfect=result.skills.every(key=>result.scores[key]===result.max[key]);
+  const summary=SKILLS.filter(([k])=>result.skills.includes(k)).map(([k,label])=>`<tr><td>${esc(label)}</td><td>${result.max[k]?fmt(result.scores[k])+" / "+fmt(result.max[k]):"Non évalué"}</td></tr>`).join("");
+  const details=result.history.map((item,i)=>`<section class="phrase"><h3>${i+1}. ${esc(item.phrase)}</h3>${item.rows.map(row=>`<div class="answer"><div class="row-title"><strong>${esc(row.title)}</strong><span>${fmt(row.score)} / ${fmt(row.max)}</span></div><div>Votre réponse : ${esc(row.answer)}</div><div>Réponse attendue : ${esc(row.expected)}</div></div>`).join("")}</section>`).join("");
+  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Syntaxe — Résultats</title><style>
+@page{size:A4;margin:13mm}*{box-sizing:border-box}body{font:10.5pt/1.4 Verdana,Arial,sans-serif;color:#222;margin:0}h1{text-align:center;font:700 22pt Georgia,serif;color:#393c66;margin:0 0 4mm}h2{font-size:13pt;color:#393c66;margin:5mm 0 2mm}h3{font-size:10.5pt;margin:0 0 2mm;color:#393c66;overflow-wrap:anywhere}.meta{border:1px solid #bbb;padding:2mm 3mm;display:flex;flex-wrap:wrap;gap:4mm;overflow-wrap:anywhere}.meta span{min-width:0}.grade{font-weight:bold;font-size:16pt;margin:4mm 0 1mm}.comment{margin:0 0 3mm}table{width:100%;border-collapse:collapse;break-inside:avoid}td{padding:1.6mm 2mm;border-bottom:1px solid #ddd}td:last-child{text-align:right;white-space:nowrap;font-weight:bold}.phrase{break-inside:avoid;border-top:1px solid #aaa;padding:3mm 0;overflow-wrap:anywhere}.answer{break-inside:avoid;padding:1mm 0;font-size:9.5pt}.row-title{display:flex;justify-content:space-between;gap:4mm}.row-title span{white-space:nowrap}footer{font-size:8pt;color:#555;margin-top:4mm}
+</style></head><body><h1>Syntaxe — Résultats</h1><div class="meta"><span>Nom : ${esc(identity.name||"...............................")}</span><span>Classe : ${esc(identity.schoolClass||"..............")}</span><span>${result.phrases.length} phrases</span></div><p class="grade">Note : ${fmt(n)} / 20</p><p class="comment">${esc(gradeComment(n,perfect,result.skills))}</p><h2>Bilan par compétence</h2><table>${summary}</table><h2>Détail et corrigé</h2>${details}<footer>© Pierre Lemétayer – 2026</footer></body></html>`;
+}
+function printResult(){
+  if(!session||session.index<session.phrases.length)return;
+  const w=window.open("","_blank");
+  if(!w){alert("Autorisez les fenêtres surgissantes pour imprimer.");return}
+  w.document.open();w.document.write(resultHTML(session,studentIdentity()));w.document.close();
+  w.focus();w.print();
+}
+$("print-result")?.addEventListener("click",printResult);
 $("print-corrected").addEventListener("click",()=>printExercise(true));
 $("print-exercise").addEventListener("click",()=>printExercise(false));
 load();

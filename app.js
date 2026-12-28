@@ -1,5 +1,5 @@
 import {NATURES,FUNCTIONS,SKILLS,draw,linkWords,verbUnit,anchor,expanded,isSecondBoundaryLocked,scoreVerbs,scoreLinks,resolveBounds,scoreNature,scoreFunction,maxScores,phasesFor,grade,gradeComment} from "./engine.js?v=20261227-targeted-feedback";
-import {worksheetHTML,fitWorksheet} from "./worksheet.js?v=20261227-print-identity";
+import {worksheetHTML,fitWorksheet} from "./worksheet.js?v=20261228-identite";
 const $=id=>document.getElementById(id);
 const ui=Object.fromEntries(["start-screen","exercise-screen","result-screen","start","load-status","home","phrase-progress","progress-fill","help","instruction","work-area","choices-left","choices-right","sentence","answer-extra","boundary-correction","correct-sentence","nature-correction","feedback","action","grade","grade-track","grade-fill","comment","skill-results","restart","help-dialog","leave-dialog"].map(id=>[id,$(id)]));
 let corpus=[],labels={},functions={},session=null;
@@ -314,9 +314,12 @@ function render(focus){
   }
 }
 function meterColor(value){return value<5?"#b37447":value<10?"#ae8746":value<13?"#8e9255":value<16?"#588b70":"#398367"}
+function studentIdentity(){return {name:$("student-name")?.value.trim()||"",schoolClass:$("student-class")?.value.trim()||""}}
 function results(){
   const n=grade(session.scores,session.max);
   show("result-screen");
+  const {name,schoolClass}=studentIdentity(),identity=$("result-identity");
+  if(identity){identity.textContent=[name&&"Nom : "+name,schoolClass&&"Classe : "+schoolClass].filter(Boolean).join(" · ");identity.hidden=!identity.textContent;}
   ui.grade.replaceChildren(document.createTextNode(fmt(n)+" "));
   const denominator=document.createElement("span");denominator.textContent="/ 20";ui.grade.append(denominator);
   ui["grade-fill"].style.width=n/20*100+"%";ui["grade-fill"].style.background=meterColor(n);
@@ -388,7 +391,7 @@ function printExercise(corrected){
     const phrases=draw(corpus,Number($("print-count").value),level);
     const w=window.open("","_blank");
     if(!w){alert("Autorisez les fenêtres surgissantes pour imprimer.");return}
-    w.document.open();w.document.write(worksheetHTML(phrases,labels,corrected));w.document.close();
+    w.document.open();w.document.write(worksheetHTML(phrases,labels,corrected,studentIdentity()));w.document.close();
     // Les dimensions sont définies pour A4, puis contrôlées avant l'ouverture du dialogue.
     fitWorksheet(w.document);w.focus();w.print();
   }catch(err){
